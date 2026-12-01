@@ -139,7 +139,7 @@ export const AuthScreen = () => {
                   <Ionicons name="person-outline" size={18} color={COLORS.textMuted} style={styles.inputIcon} />
                   <TextInput
                     style={styles.textInput}
-                    placeholder="e.g. 20244203028, T-1001, ADMIN-001"
+                    placeholder="20244203028, T-1001, ADMIN-001"
                     placeholderTextColor={COLORS.textMuted}
                     value={userId}
                     onChangeText={setUserId}
@@ -222,7 +222,7 @@ export const AuthScreen = () => {
                   <Ionicons name="card-outline" size={18} color={COLORS.textMuted} style={styles.inputIcon} />
                   <TextInput
                     style={styles.textInput}
-                    placeholder="e.g. 20244203099"
+                    placeholder="20244203099"
                     placeholderTextColor={COLORS.textMuted}
                     value={regUid}
                     onChangeText={setRegUid}

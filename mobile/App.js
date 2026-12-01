@@ -106,6 +106,7 @@ function MainApp() {
 export default function App() {
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.title = 'CampusConnect';
       const styleId = 'campusconnect-trebuchet-font';
       let style = document.getElementById(styleId);
       if (!style) {

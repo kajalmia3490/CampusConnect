@@ -271,7 +271,7 @@ export const EventsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Event Title</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Annual Programming Contest 2026"
+                placeholder="Annual Programming Contest 2026"
                 value={title}
                 onChangeText={setTitle}
               />
@@ -279,7 +279,7 @@ export const EventsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Organizing Club / Office</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. BUBT IT Club & CSE Dept"
+                placeholder="BUBT IT Club & CSE Dept"
                 value={org}
                 onChangeText={setOrg}
               />
@@ -287,7 +287,7 @@ export const EventsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Venue</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Campus Auditorium, Building 1"
+                placeholder="Campus Auditorium, Building 1"
                 value={venue}
                 onChangeText={setVenue}
               />
@@ -304,7 +304,7 @@ export const EventsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Event Date & Time (YYYY-MM-DD HH:MM)</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. 2026-12-20 10:00"
+                placeholder="2026-12-20 10:00"
                 value={eventDateInput}
                 onChangeText={setEventDateInput}
               />
@@ -312,7 +312,7 @@ export const EventsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Max Attendee Capacity</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. 200"
+                placeholder="200"
                 value={capacity}
                 onChangeText={setCapacity}
                 keyboardType="numeric"

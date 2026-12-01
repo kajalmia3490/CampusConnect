@@ -290,7 +290,7 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
               <Text style={styles.inputLabel}>Material Title</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Chapter 3: SQL Triggers and Indexes"
+                placeholder="Chapter 3: SQL Triggers and Indexes"
                 value={newTitle}
                 onChangeText={setNewTitle}
               />
@@ -298,7 +298,7 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
               <Text style={styles.inputLabel}>Topic / Unit Name</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Database Systems"
+                placeholder="Database Systems"
                 value={newTopic}
                 onChangeText={setNewTopic}
               />

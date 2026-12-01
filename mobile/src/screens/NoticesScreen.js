@@ -297,7 +297,7 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
               <Text style={styles.inputLabel}>Notice Title</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Midterm Seat Plan Fall 2026"
+                placeholder="Midterm Seat Plan Fall 2026"
                 value={newTitle}
                 onChangeText={setNewTitle}
               />
@@ -349,7 +349,7 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
               <Text style={styles.inputLabel}>Expiration Date (Optional, YYYY-MM-DD)</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. 2026-12-31"
+                placeholder="2026-12-31"
                 value={newExpiresAt}
                 onChangeText={setNewExpiresAt}
               />

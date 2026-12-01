@@ -409,7 +409,7 @@ export const AdminScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>University ID</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. 20244203099 or T-2005"
+                placeholder="20244203099 or T-2005"
                 value={newUid}
                 onChangeText={setNewUid}
               />
@@ -495,7 +495,7 @@ export const AdminScreen = ({ onBack }) => {
             <Text style={styles.inputLabel}>Department Code</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="e.g. ME, CE, TEXTILE"
+              placeholder="ME, CE, TEXTILE"
               value={deptCode}
               onChangeText={setDeptCode}
               autoCapitalize="characters"
@@ -504,7 +504,7 @@ export const AdminScreen = ({ onBack }) => {
             <Text style={styles.inputLabel}>Department Full Name</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="e.g. Mechanical Engineering"
+              placeholder="Mechanical Engineering"
               value={deptName}
               onChangeText={setDeptName}
             />
@@ -534,7 +534,7 @@ export const AdminScreen = ({ onBack }) => {
             <Text style={styles.inputLabel}>Course Code</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="e.g. CSE 401"
+              placeholder="CSE 401"
               value={courseCode}
               onChangeText={setCourseCode}
               autoCapitalize="characters"
@@ -543,7 +543,7 @@ export const AdminScreen = ({ onBack }) => {
             <Text style={styles.inputLabel}>Course Title</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="e.g. Artificial Intelligence"
+              placeholder="Artificial Intelligence"
               value={courseTitle}
               onChangeText={setCourseTitle}
             />

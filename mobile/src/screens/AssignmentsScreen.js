@@ -305,7 +305,7 @@ export const AssignmentsScreen = ({ onBack }) => {
             <Text style={styles.inputLabel}>Project Repository / File URL</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="e.g. https://github.com/kajal/CampusConnect or Google Drive link"
+              placeholder="https://github.com/kajal/CampusConnect or Google Drive link"
               value={submissionUrl}
               onChangeText={setSubmissionUrl}
             />
@@ -355,7 +355,7 @@ export const AssignmentsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Assignment Title</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Lab Task 4: Normalization & Stored Procedures"
+                placeholder="Lab Task 4: Normalization & Stored Procedures"
                 value={newTitle}
                 onChangeText={setNewTitle}
               />
@@ -372,7 +372,7 @@ export const AssignmentsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Due Date (YYYY-MM-DD)</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. 2026-12-15"
+                placeholder="2026-12-15"
                 value={newDueDate}
                 onChangeText={setNewDueDate}
               />
@@ -380,7 +380,7 @@ export const AssignmentsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Total Marks</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. 20"
+                placeholder="20"
                 value={newMarks}
                 onChangeText={setNewMarks}
                 keyboardType="numeric"
@@ -464,7 +464,7 @@ export const AssignmentsScreen = ({ onBack }) => {
                         <Text style={styles.inputLabel}>Enter Marks (Out of {assignmentDetails.total_marks}):</Text>
                         <TextInput
                           style={styles.formInput}
-                          placeholder="e.g. 18"
+                          placeholder="18"
                           value={marksGiven}
                           onChangeText={setMarksGiven}
                           keyboardType="numeric"

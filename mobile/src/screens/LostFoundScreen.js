@@ -251,7 +251,7 @@ export const LostFoundScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Item Name / Headline</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Blue HP Laptop Bag or Calculator"
+                placeholder="Blue HP Laptop Bag or Calculator"
                 value={itemTitle}
                 onChangeText={setItemTitle}
               />
@@ -272,7 +272,7 @@ export const LostFoundScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Location Found / Last Seen</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Ground Floor Cafeteria or Lab 402"
+                placeholder="Ground Floor Cafeteria or Lab 402"
                 value={itemLoc}
                 onChangeText={setItemLoc}
               />

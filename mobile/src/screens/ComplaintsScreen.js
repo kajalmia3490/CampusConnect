@@ -338,7 +338,7 @@ export const ComplaintsScreen = ({ onBack }) => {
             <Text style={styles.inputLabel}>Official Remarks / Actions Taken</Text>
             <TextInput
               style={[styles.formInput, { height: 80 }]}
-              placeholder="e.g. AC technician inspected and replaced compressor coil..."
+              placeholder="AC technician inspected and replaced compressor coil..."
               value={statusRemarks}
               onChangeText={setStatusRemarks}
               multiline
@@ -385,7 +385,7 @@ export const ComplaintsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Issue Title</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Projector in Room 402 flickering"
+                placeholder="Projector in Room 402 flickering"
                 value={newTitle}
                 onChangeText={setNewTitle}
               />
@@ -393,7 +393,7 @@ export const ComplaintsScreen = ({ onBack }) => {
               <Text style={styles.inputLabel}>Campus Location</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder="e.g. Building 2, 4th Floor, Lab 402"
+                placeholder="Building 2, 4th Floor, Lab 402"
                 value={newLoc}
                 onChangeText={setNewLoc}
               />
