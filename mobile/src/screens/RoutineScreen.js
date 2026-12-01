@@ -242,10 +242,10 @@ const styles = StyleSheet.create({
   roomBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.borderLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
     gap: 4,
   },
   roomText: {

@@ -86,7 +86,7 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
               {user?.role === 'STUDENT' ? ` • Sem ${user?.semester || 6} • Sec ${user?.section || '1'}` : ` • ${user?.university_id}`}
             </Text>
           </View>
-          <StatusBadge label={user?.role} />
+          <StatusBadge label={user?.role} light />
         </View>
 
         {/* Quick 1-Click Role Switcher Bar */}
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  tagPill: { backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  tagPill: { backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0, borderRadius: 0 },
   tagText: { fontSize: 10, fontWeight: '700', color: COLORS.primary },
   courseCode: { fontSize: 11, fontWeight: '800', color: COLORS.primary },
   eventDateText: { fontSize: 11, fontWeight: '700', color: '#D97706' },

@@ -631,10 +631,10 @@ const styles = StyleSheet.create({
     color: COLORS.primaryDark,
   },
   priChip: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
   },
   priChipText: {
     fontSize: 11,

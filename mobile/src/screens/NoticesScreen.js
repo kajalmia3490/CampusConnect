@@ -498,10 +498,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   catChip: {
-    backgroundColor: COLORS.borderLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
   },
   catChipText: {
     fontSize: 11,

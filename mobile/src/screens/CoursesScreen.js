@@ -305,10 +305,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   badgeCode: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
   },
   codeText: {
     color: COLORS.primary,
@@ -316,10 +316,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   badgeSem: {
-    backgroundColor: COLORS.borderLight,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
   },
   semText: {
     color: COLORS.textSecondary,

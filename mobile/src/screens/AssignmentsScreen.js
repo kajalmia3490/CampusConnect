@@ -562,10 +562,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   courseTag: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
   },
   courseTagText: {
     color: COLORS.primary,

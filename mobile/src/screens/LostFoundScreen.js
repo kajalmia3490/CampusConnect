@@ -426,15 +426,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   typeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
   },
   lostBadge: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: 'transparent',
   },
   foundBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: 'transparent',
   },
   typeText: {
     fontSize: 11,

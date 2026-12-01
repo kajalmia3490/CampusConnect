@@ -446,10 +446,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   idChip: {
-    backgroundColor: COLORS.borderLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 0,
   },
   idChipText: {
     fontSize: 11,
