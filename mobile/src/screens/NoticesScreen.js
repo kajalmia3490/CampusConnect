@@ -416,6 +416,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   catScroll: {
+    flexGrow: 0,
+    maxHeight: 50,
     backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
@@ -424,6 +426,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
+    alignItems: 'center',
   },
   catBtn: {
     paddingHorizontal: 14,

@@ -131,7 +131,7 @@ export const LostFoundScreen = ({ onBack }) => {
       </View>
 
       {/* Category Filter Chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8, gap: 6 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxHeight: 48, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8, gap: 6, alignItems: 'center' }}>
         {['All', ...CATEGORIES].map((cat) => (
           <TouchableOpacity
             key={cat}

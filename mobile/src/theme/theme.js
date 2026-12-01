@@ -1,29 +1,46 @@
-export const COLORS = {
-  // Attached Design Palette
-  canvasBg: '#8EAAFB',        // Soft blue background canvas
-  deviceBg: '#F8FAFF',        // Clean white/soft mobile surface
-  cardBg: '#FFFFFF',
+import { Platform } from 'react-native';
 
-  // Gradient blues
-  headerBlueDark: '#142E9B',  // Deep navy blue in top wave
-  headerBlue: '#1D3BB9',      // Royal blue
-  headerBlueLight: '#2F54EB', // Vivid rich blue
-  headerGold: '#FBBF24',      // Golden ribbon accent
+export const FONT_FAMILY =
+  Platform.OS === 'web'
+    ? "'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif"
+    : 'Trebuchet MS';
+
+export const COLORS = {
+  // Primary BUBT Brand & Surfaces
+  primary: '#1D3BB9',         // Royal blue (buttons, active tabs, badges)
+  primaryDark: '#0F2478',     // Deep navy (headings & strong contrast)
+  primaryLight: '#3B82F6',    // Bright blue accent
+  secondary: '#0D9488',       // Teal secondary accent
+
+  // Backgrounds & Borders
+  canvasBg: '#8EAAFB',        // Soft blue outer web canvas
+  deviceBg: '#F4F7FE',        // Clean mobile surface
+  background: '#F4F7FE',      // Screen background
+  surface: '#FFFFFF',         // Card & header surface
+  cardBg: '#FFFFFF',
+  border: '#CBD5E1',          // Crisp soft slate border
+  borderLight: '#E2E8F0',     // Subtle divider
+
+  // Gradient blues & Gold accents
+  headerBlueDark: '#142E9B',
+  headerBlue: '#1D3BB9',
+  headerBlueLight: '#2F54EB',
+  headerGold: '#FBBF24',
   headerGoldDark: '#F59E0B',
 
-  // Role Card Colors (from attached Pages 3, 4, 5, 6)
-  studentCard: '#FFA928',     // Warm amber/gold for Student
-  adminCard: '#10B981',       // Emerald green for Admin
-  teacherCard: '#1E3A8A',     // Deep royal blue for Teacher
-  staffCard: '#8B5CF6',       // Purple for Staff
+  // Role Card Colors
+  studentCard: '#FFA928',
+  adminCard: '#10B981',
+  teacherCard: '#1E3A8A',
+  staffCard: '#8B5CF6',
 
   // Buttons & Controls
-  loginBtn: '#254EDB',        // Blue pill button
-  signUpBtn: '#F59E0B',       // Golden pill button
-  inputBg: '#EFF4FF',         // Pill input soft fill
-  inputBorder: '#D8E2FD',
+  loginBtn: '#1D3BB9',
+  signUpBtn: '#F59E0B',
+  inputBg: '#EFF4FF',
+  inputBorder: '#CBD5E1',
 
-  // Progress bar indicators (from Pages 4-6)
+  // Progress bar indicators
   barYellow: '#FBBF24',
   barRed: '#EF4444',
   barCyan: '#06B6D4',
@@ -31,20 +48,31 @@ export const COLORS = {
   barPurple: '#A855F7',
   barBlue: '#3B82F6',
 
-  // Typography
-  textPrimary: '#1E293B',
-  textSecondary: '#64748B',
-  textMuted: '#94A3B8',
+  // High-Contrast Typography
+  textPrimary: '#0F172A',     // Deep slate (primary readable text)
+  textSecondary: '#475569',   // Medium-dark slate (body & labels)
+  textMuted: '#64748B',       // Readable muted metadata
   textWhite: '#FFFFFF',
 
-  // Semantic
-  success: '#10B981',
-  danger: '#EF4444',
-  warning: '#F59E0B',
-  info: '#3B82F6',
+  // Semantic Colors & Soft Tints
+  success: '#059669',
+  successLight: '#DCFCE7',
+  danger: '#DC2626',
+  dangerLight: '#FEE2E2',
+  warning: '#D97706',
+  warningLight: '#FEF3C7',
+  info: '#2563EB',
+  infoLight: '#DBEAFE',
 };
 
 export const SHADOWS = {
+  small: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
   card: {
     shadowColor: '#1E3BB9',
     shadowOffset: { width: 0, height: 4 },

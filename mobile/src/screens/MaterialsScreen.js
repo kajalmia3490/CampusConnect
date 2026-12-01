@@ -130,7 +130,7 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
 
       {/* Course Filter Chips */}
       {courses.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8, gap: 6 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxHeight: 48, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8, gap: 6, alignItems: 'center' }}>
           <TouchableOpacity
             style={[styles.courseChip, !filterCourseId && styles.activeCourseChip]}
             onPress={() => setFilterCourseId(null)}

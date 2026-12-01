@@ -163,6 +163,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   dayScroll: {
+    flexGrow: 0,
+    maxHeight: 56,
     backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
@@ -171,6 +173,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
+    alignItems: 'center',
   },
   dayTab: {
     paddingHorizontal: 16,
