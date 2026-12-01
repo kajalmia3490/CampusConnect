@@ -128,8 +128,8 @@ export const NotificationsScreen = ({ onNavigateService }) => {
                 onPress={() => handleNotificationPress(n)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.iconCircle, { backgroundColor: iconConfig.bg }]}>
-                  <Ionicons name={iconConfig.name} size={20} color={iconConfig.color} />
+                <View style={styles.iconCircle}>
+                  <Ionicons name={iconConfig.name} size={22} color={iconConfig.color} />
                 </View>
 
                 <View style={styles.cardContent}>
@@ -235,12 +235,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 10,
   },
   cardContent: {
     flex: 1,

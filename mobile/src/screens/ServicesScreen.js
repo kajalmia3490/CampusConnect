@@ -132,8 +132,8 @@ export const ServicesScreen = ({ initialService = null, onResetInitial }) => {
             onPress={() => setActiveService(item.id)}
             activeOpacity={0.7}
           >
-            <View style={[styles.iconCircle, { backgroundColor: item.bg }]}>
-              <Ionicons name={item.icon} size={26} color={item.color} />
+            <View style={styles.iconCircle}>
+              <Ionicons name={item.icon} size={24} color={item.color} />
             </View>
             <View style={styles.cardInfo}>
               <Text style={styles.cardTitle}>{item.title}</Text>

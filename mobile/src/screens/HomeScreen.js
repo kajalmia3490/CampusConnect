@@ -80,7 +80,7 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
         <View style={styles.headerTopRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.brandSub}>BUBT • CampusConnect</Text>
-            <Text style={styles.greeting}>Hello, {firstName} 👋</Text>
+            <Text style={styles.greeting}>Hello, {firstName}</Text>
             <Text style={styles.metaText}>
               {user?.department_code || 'BUBT'}
               {user?.role === 'STUDENT' ? ` • Sem ${user?.semester || 6} • Sec ${user?.section || '1'}` : ` • ${user?.university_id}`}
