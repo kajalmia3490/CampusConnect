@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, ActivityIndicator, Alert, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, ActivityIndicator, Alert, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
 import { api } from '../services/api';
@@ -20,6 +20,8 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
   const [newDesc, setNewDesc] = useState('');
   const [newFileUrl, setNewFileUrl] = useState('');
   const [newFileType, setNewFileType] = useState('PDF');
+  const [attachedFileName, setAttachedFileName] = useState('');
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState(preselectedCourseId || null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -59,6 +61,42 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
     }
   };
 
+  const handlePickAndUploadFile = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      Alert.alert('File Attachment', 'Direct device file picker is active on web. On mobile, paste a Drive/Cloud link.');
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.png,.jpg,.jpeg,.webp';
+    input.onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        Alert.alert('File Too Large', 'Maximum allowed file size is 10 MB.');
+        return;
+      }
+      try {
+        setIsUploadingFile(true);
+        const res = await api.uploadFile(file);
+        if (res.success && res.file_url) {
+          setNewFileUrl(res.file_url);
+          setAttachedFileName(file.name);
+          const ext = file.name.split('.').pop()?.toUpperCase();
+          if (ext === 'PDF') setNewFileType('PDF');
+          else if (ext === 'ZIP') setNewFileType('ZIP');
+          else if (ext === 'DOC' || ext === 'DOCX') setNewFileType('DOCX');
+          else if (ext === 'PPT' || ext === 'PPTX') setNewFileType('SLIDES');
+        }
+      } catch (err) {
+        Alert.alert('Upload Failed', err.message);
+      } finally {
+        setIsUploadingFile(false);
+      }
+    };
+    input.click();
+  };
+
   const handleUpload = async () => {
     if (!newTitle || !newFileUrl || !selectedCourseId) {
       Alert.alert('Required Fields', 'Title, Course, and File URL are required.');
@@ -82,6 +120,7 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
         setNewTopic('');
         setNewDesc('');
         setNewFileUrl('');
+        setAttachedFileName('');
         fetchMaterials();
       }
     } catch (e) {
@@ -278,8 +317,50 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
                 style={styles.formInput}
                 placeholder="https://drive.google.com/... or PDF URL"
                 value={newFileUrl}
-                onChangeText={setNewFileUrl}
+                onChangeText={(val) => {
+                  setNewFileUrl(val);
+                  if (!val) setAttachedFileName('');
+                }}
               />
+
+              <Text style={styles.inputLabel}>Or Attach File Directly (Max 10MB)</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                    backgroundColor: COLORS.background,
+                    borderWidth: 1,
+                    borderColor: COLORS.border,
+                  }}
+                  onPress={handlePickAndUploadFile}
+                  disabled={isUploadingFile}
+                >
+                  {isUploadingFile ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (
+                    <Ionicons name="attach-outline" size={18} color={COLORS.primary} />
+                  )}
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.primary }}>
+                    {isUploadingFile ? 'Uploading...' : 'Attach File'}
+                  </Text>
+                </TouchableOpacity>
+
+                {Boolean(attachedFileName) && (
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="checkmark-circle" size={16} color={COLORS.success} />
+                    <Text style={{ fontSize: 12, color: COLORS.textPrimary, fontWeight: '600', flex: 1 }} numberOfLines={1}>
+                      {attachedFileName}
+                    </Text>
+                    <TouchableOpacity onPress={() => { setAttachedFileName(''); setNewFileUrl(''); }}>
+                      <Ionicons name="close-circle" size={16} color={COLORS.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
 
               <Text style={styles.inputLabel}>File Type</Text>
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>

@@ -116,6 +116,31 @@ export const api = {
   createCourse: (data) => request('/courses', { method: 'POST', body: JSON.stringify(data) }),
   enrollCourse: (id) => request(`/courses/${id}/enroll`, { method: 'POST' }),
 
+  // File Upload (multipart/form-data)
+  uploadFile: async (file) => {
+    const currentBaseUrl = getBaseUrl();
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${currentBaseUrl}/uploads`, {
+      method: 'POST',
+      headers: {
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
+      body: formData,
+    });
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error('Server returned invalid response during file upload.');
+    }
+    if (!res.ok) {
+      throw new Error(data.message || `Upload failed (${res.status})`);
+    }
+    return data;
+  },
+
   // Materials
   getMaterials: (params = {}) => {
     const query = new URLSearchParams(params).toString();
