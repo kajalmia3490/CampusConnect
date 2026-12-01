@@ -519,12 +519,11 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    borderRadius: 0,
     padding: 16,
-    marginBottom: 12,
+    marginBottom: 0,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    borderColor: COLORS.border,
   },
   cardHeader: {
     flexDirection: 'row',

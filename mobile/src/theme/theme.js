@@ -14,12 +14,12 @@ export const COLORS = {
 
   // Backgrounds & Borders
   canvasBg: '#8EAAFB',        // Soft blue outer web canvas
-  deviceBg: '#F4F7FE',        // Clean mobile surface
-  background: '#F4F7FE',      // Screen background
+  deviceBg: '#F8FAFC',        // Clean mobile surface
+  background: '#F8FAFC',      // Screen background
   surface: '#FFFFFF',         // Card & header surface
   cardBg: '#FFFFFF',
-  border: '#CBD5E1',          // Crisp soft slate border
-  borderLight: '#E2E8F0',     // Subtle divider
+  border: '#ECEFF4',          // Crisp off-white border
+  borderLight: '#F1F4F8',     // Subtle off-white divider
 
   // Gradient blues & Gold accents
   headerBlueDark: '#142E9B',

@@ -116,17 +116,17 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           showsVerticalScrollIndicator={false}
         >
-          {/* KPI Summary Strip */}
+          {/* KPI Summary Strip - Flush grid divided by off-white borders */}
           <View style={styles.kpiRow}>
-            <TouchableOpacity style={styles.kpiCard} onPress={() => onNavigateService('routine')}>
+            <TouchableOpacity style={[styles.kpiCard, styles.kpiCardDivider]} onPress={() => onNavigateService('routine')}>
               <Text style={styles.kpiValue}>{todayClasses.length}</Text>
               <Text style={styles.kpiLabel}>Today Classes</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.kpiCard} onPress={() => (onOpenNotice ? onOpenNotice() : onNavigateService('notices'))}>
+            <TouchableOpacity style={[styles.kpiCard, styles.kpiCardDivider]} onPress={() => (onOpenNotice ? onOpenNotice() : onNavigateService('notices'))}>
               <Text style={[styles.kpiValue, { color: '#D97706' }]}>{notices.length}</Text>
               <Text style={styles.kpiLabel}>Notices</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.kpiCard} onPress={() => (onOpenAssignment ? onOpenAssignment() : onNavigateService('assignments'))}>
+            <TouchableOpacity style={[styles.kpiCard, styles.kpiCardDivider]} onPress={() => (onOpenAssignment ? onOpenAssignment() : onNavigateService('assignments'))}>
               <Text style={[styles.kpiValue, { color: '#7C3AED' }]}>{assignments.length}</Text>
               <Text style={styles.kpiLabel}>Due Tasks</Text>
             </TouchableOpacity>
@@ -136,7 +136,7 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
             </TouchableOpacity>
           </View>
 
-          {/* Quick Actions Grid */}
+          {/* Quick Actions Grid - Flush 3x2 grid divided by off-white borders */}
           <View style={styles.quickGrid}>
             {quickActions.map((item) => (
               <TouchableOpacity
@@ -310,16 +310,24 @@ const styles = StyleSheet.create({
   roleChipTextActive: { color: '#1E293B' },
 
   scrollContent: { padding: 14, paddingBottom: 24 },
-  kpiRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  kpiRow: {
+    flexDirection: 'row',
+    marginBottom: 14,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: '#ECEFF4',
+    borderRadius: 0,
+  },
   kpiCard: {
     flex: 1,
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    paddingVertical: 10,
+    borderRadius: 0,
+    paddingVertical: 12,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+  },
+  kpiCardDivider: {
+    borderRightWidth: 1,
+    borderRightColor: '#ECEFF4',
   },
   kpiValue: { fontSize: 18, fontWeight: '800', color: COLORS.primary },
   kpiLabel: { fontSize: 10, fontWeight: '600', color: COLORS.textMuted, marginTop: 2 },
@@ -327,25 +335,28 @@ const styles = StyleSheet.create({
   quickGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-    rowGap: 10,
+    marginBottom: 14,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderColor: '#ECEFF4',
+    borderRadius: 0,
   },
   quickItem: {
-    width: '31.5%',
+    width: '33.3333%',
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    paddingVertical: 10,
+    borderRadius: 0,
+    paddingVertical: 14,
     paddingHorizontal: 6,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#ECEFF4',
   },
   quickIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: 0,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
@@ -364,13 +375,13 @@ const styles = StyleSheet.create({
 
   emptyCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
+    borderRadius: 0,
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: '#ECEFF4',
     marginBottom: 8,
   },
   emptyCardText: { fontSize: 12, color: COLORS.textMuted },
@@ -379,21 +390,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
+    borderRadius: 0,
     padding: 12,
-    marginBottom: 8,
-    borderLeftWidth: 4,
+    marginBottom: 0,
+    borderLeftWidth: 3,
     borderLeftColor: COLORS.primary,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: '#ECEFF4',
     gap: 12,
-    ...SHADOWS.small,
   },
   timeBadge: {
     backgroundColor: '#EFF6FF',
     paddingVertical: 6,
     paddingHorizontal: 8,
-    borderRadius: 8,
+    borderRadius: 0,
     alignItems: 'center',
     minWidth: 74,
   },
@@ -402,12 +412,11 @@ const styles = StyleSheet.create({
 
   listCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
+    borderRadius: 0,
     padding: 12,
-    marginBottom: 8,
+    marginBottom: 0,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    borderColor: '#ECEFF4',
   },
   cardTopRow: {
     flexDirection: 'row',

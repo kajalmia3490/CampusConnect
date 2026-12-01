@@ -223,13 +223,12 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    borderRadius: 0,
     padding: 14,
-    marginBottom: 10,
+    marginBottom: 0,
     flexDirection: 'row',
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    borderColor: COLORS.border,
   },
   unreadCard: {
     borderColor: '#BFDBFE',

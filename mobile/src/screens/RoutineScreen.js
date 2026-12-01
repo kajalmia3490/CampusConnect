@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   dayTab: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 0,
     backgroundColor: COLORS.background,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -204,12 +204,11 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    marginBottom: 12,
+    borderRadius: 0,
+    marginBottom: 0,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     overflow: 'hidden',
-    ...SHADOWS.small,
   },
   timeBadge: {
     flexDirection: 'row',
