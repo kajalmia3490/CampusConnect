@@ -28,7 +28,7 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
   const fetchDashboard = useCallback(async () => {
     try {
       const [routineRes, noticeRes, assignRes, eventRes] = await Promise.all([
-        api.getTodayRoutine().catch(() => ({ success: false, classes: [] })),
+        api.getTodayRoutines().catch(() => ({ success: false, routines: [] })),
         api.getNotices().catch(() => ({ success: false, notices: [] })),
         api.getAssignments({ upcoming_only: 'true' }).catch(() => ({ success: false, assignments: [] })),
         api.getEvents().catch(() => ({ success: false, events: [] })),
@@ -36,7 +36,7 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
 
       if (routineRes.success) {
         setTodayDay(routineRes.day || '');
-        setTodayClasses(routineRes.classes || []);
+        setTodayClasses(routineRes.routines || routineRes.classes || []);
       }
       if (noticeRes.success) setNotices((noticeRes.notices || []).slice(0, 3));
       if (assignRes.success) setAssignments((assignRes.assignments || []).slice(0, 3));

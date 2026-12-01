@@ -103,6 +103,7 @@ export const api = {
     return request(`/routines${query ? `?${query}` : ''}`);
   },
   getTodayRoutines: () => request('/routines/today'),
+  getTodayRoutine: () => request('/routines/today'),
   createRoutine: (data) => request('/routines', { method: 'POST', body: JSON.stringify(data) }),
   deleteRoutine: (id) => request(`/routines/${id}`, { method: 'DELETE' }),
 

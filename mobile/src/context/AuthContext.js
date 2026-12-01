@@ -66,13 +66,8 @@ export const MOCK_USERS = {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
-
-  // Initialize with student login by default for seamless demonstration
-  useEffect(() => {
-    quickLogin('20244203028', 'Password123!');
-  }, []);
 
   const refreshUnread = async () => {
     try {
