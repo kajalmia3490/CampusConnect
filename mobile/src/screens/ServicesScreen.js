@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
@@ -17,6 +17,12 @@ import { AdminScreen } from './AdminScreen';
 export const ServicesScreen = ({ initialService = null, onResetInitial }) => {
   const { user } = useAuth();
   const [activeService, setActiveService] = useState(initialService);
+
+  useEffect(() => {
+    if (initialService) {
+      setActiveService(initialService);
+    }
+  }, [initialService]);
 
   const handleBackToHub = () => {
     setActiveService(null);

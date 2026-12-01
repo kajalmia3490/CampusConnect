@@ -1,552 +1,424 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, DEMO_ACCOUNTS } from '../context/AuthContext';
 import { api } from '../services/api';
-import { TopWave, BottomWave } from '../components/DesignFrame';
+import { StatusBadge } from '../components/StatusBadge';
 
 export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }) => {
-  const { user, quickLogin } = useAuth();
-  
-  // Dashboard view mode:
-  // 'selection' matches Page 3 ("Welcome back! How can I help you? Are you? Student | Admin | Teacher")
-  // 'role_dashboard' matches Pages 4, 5, 6 (Top selected role card + 6 grid cards with progress bars)
-  const [viewMode, setViewMode] = useState('role_dashboard');
-  const [selectedRole, setSelectedRole] = useState(user?.role || 'STUDENT');
+  const { user, quickLogin, refreshUnread } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [todayCount, setTodayCount] = useState(4);
-  const [coursesCount, setCoursesCount] = useState(4);
-  const [noticesCount, setNoticesCount] = useState(3);
-  const [complaintsCount, setComplaintsCount] = useState(2);
-  const [assignmentsCount, setAssignmentsCount] = useState(2);
-  const [eventsCount, setEventsCount] = useState(2);
+  const [todayDay, setTodayDay] = useState('');
+  const [todayClasses, setTodayClasses] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [assignments, setAssignments] = useState([]);
+  const [events, setEvents] = useState([]);
 
-  useEffect(() => {
-    if (user?.role) {
-      setSelectedRole(user.role);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    fetchMetrics();
-  }, [selectedRole]);
-
-  const fetchMetrics = async () => {
+  const fetchDashboard = useCallback(async () => {
     try {
-      const [rRes, cRes, nRes, aRes, cmpRes, evRes] = await Promise.all([
-        api.getTodayRoutines(),
-        api.getCourses({ my_courses: 'true' }),
-        api.getNotices(),
-        api.getAssignments(),
-        api.getComplaints(),
-        api.getEvents(),
+      const [routineRes, noticeRes, assignRes, eventRes] = await Promise.all([
+        api.getTodayRoutine().catch(() => ({ success: false, classes: [] })),
+        api.getNotices().catch(() => ({ success: false, notices: [] })),
+        api.getAssignments({ upcoming_only: 'true' }).catch(() => ({ success: false, assignments: [] })),
+        api.getEvents().catch(() => ({ success: false, events: [] })),
       ]);
 
-      if (rRes.success) setTodayCount((rRes.routines || []).length || 4);
-      if (cRes.success) setCoursesCount((cRes.courses || []).length || 4);
-      if (nRes.success) setNoticesCount((nRes.notices || []).length || 3);
-      if (aRes.success) setAssignmentsCount((aRes.assignments || []).length || 2);
-      if (cmpRes.success) setComplaintsCount((cmpRes.complaints || []).length || 1);
-      if (evRes.success) setEventsCount((evRes.events || []).length || 2);
+      if (routineRes.success) {
+        setTodayDay(routineRes.day || '');
+        setTodayClasses(routineRes.classes || []);
+      }
+      if (noticeRes.success) setNotices((noticeRes.notices || []).slice(0, 3));
+      if (assignRes.success) setAssignments((assignRes.assignments || []).slice(0, 3));
+      if (eventRes.success) setEvents((eventRes.events || []).slice(0, 2));
+      refreshUnread();
     } catch (e) {
-      // background fetch
+      console.error('Dashboard fetch error:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
+  }, [refreshUnread]);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchDashboard();
+  }, [user?.user_id, fetchDashboard]);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchDashboard();
   };
 
-  const handleRoleSelect = (roleName, demoId, demoPwd) => {
-    setSelectedRole(roleName);
-    setViewMode('role_dashboard');
-    if (demoId && demoPwd) {
-      quickLogin(demoId, demoPwd);
-    }
-  };
-
-  // Get current role card styling for Pages 4, 5, 6
-  const getRoleHeaderConfig = () => {
-    switch (selectedRole) {
-      case 'ADMIN':
-        return {
-          bg: '#10B981',
-          icon: 'settings-sharp',
-          label: 'Admin',
-        };
-      case 'TEACHER':
-        return {
-          bg: '#1D3BB9',
-          icon: 'person',
-          label: 'Teacher',
-        };
-      default:
-        return {
-          bg: '#FFA928',
-          icon: 'school',
-          label: 'Student',
-        };
-    }
-  };
-
-  const roleConfig = getRoleHeaderConfig();
-
-  // Grid cards configuration matching Pages 4, 5, 6
-  const gridCards = [
-    {
-      id: 'routine',
-      title: 'Basics',
-      subtitle: 'Class Routine',
-      metric: `${todayCount} / 5`,
-      icon: 'document-text',
-      iconColor: '#FFA928',
-      barColor: '#FBBF24',
-      progress: Math.min(1, todayCount / 5),
-    },
-    {
-      id: 'courses',
-      title: 'Occupations',
-      subtitle: 'Courses',
-      metric: `${coursesCount} / 5`,
-      icon: 'school',
-      iconColor: '#EF4444',
-      barColor: '#EF4444',
-      progress: Math.min(1, coursesCount / 5),
-    },
-    {
-      id: 'notices',
-      title: 'Conversation',
-      subtitle: 'Notices',
-      metric: `${noticesCount} / 5`,
-      icon: 'chatbubble',
-      iconColor: '#3B82F6',
-      barColor: '#3B82F6',
-      progress: Math.min(1, noticesCount / 5),
-    },
-    {
-      id: 'complaints',
-      title: 'Places',
-      subtitle: 'Complaints',
-      metric: `${complaintsCount} / 5`,
-      icon: 'location',
-      iconColor: '#10B981',
-      barColor: '#10B981',
-      progress: Math.min(1, complaintsCount / 5),
-    },
-    {
-      id: 'assignments',
-      title: 'Family members',
-      subtitle: 'Assignments',
-      metric: `${assignmentsCount} / 5`,
-      icon: 'people',
-      iconColor: '#A855F7',
-      barColor: '#A855F7',
-      progress: Math.min(1, assignmentsCount / 5),
-    },
-    {
-      id: 'events',
-      title: 'Foods',
-      subtitle: 'Campus Events',
-      metric: `${eventsCount} / 5`,
-      icon: 'nutrition',
-      iconColor: '#2563EB',
-      barColor: '#2563EB',
-      progress: Math.min(1, eventsCount / 5),
-    },
+  const quickActions = [
+    { id: 'routine', title: 'Routine', icon: 'calendar', color: '#2563EB', bg: '#EFF6FF' },
+    { id: 'courses', title: 'Courses', icon: 'book', color: '#7C3AED', bg: '#F5F3FF' },
+    { id: 'materials', title: 'Materials', icon: 'document-text', color: '#0891B2', bg: '#ECFEFF' },
+    { id: 'complaints', title: 'Complaints', icon: 'construct', color: '#EA580C', bg: '#FFF7ED' },
+    { id: 'lostfound', title: 'Lost & Found', icon: 'search', color: '#059669', bg: '#ECFDF5' },
+    ...(user?.role === 'ADMIN'
+      ? [{ id: 'admin', title: 'Admin Hub', icon: 'shield-checkmark', color: '#DC2626', bg: '#FEF2F2' }]
+      : [{ id: 'events', title: 'Events', icon: 'sparkles', color: '#D97706', bg: '#FFFBEB' }]),
   ];
 
+  const firstName = user?.full_name ? user.full_name.split(' ')[0] : 'Student';
+
   return (
-    <View style={styles.screenWrapper}>
-      {/* Top Signature Blue Wave */}
-      <TopWave onPlusPress={() => setViewMode(viewMode === 'selection' ? 'role_dashboard' : 'selection')} />
+    <View style={styles.container}>
+      {/* Branded Header */}
+      <View style={styles.headerBanner}>
+        <View style={styles.headerTopRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.brandSub}>BUBT • CampusConnect</Text>
+            <Text style={styles.greeting}>Hello, {firstName} 👋</Text>
+            <Text style={styles.metaText}>
+              {user?.department_code || 'BUBT'}
+              {user?.role === 'STUDENT' ? ` • Sem ${user?.semester || 6} • Sec ${user?.section || '1'}` : ` • ${user?.university_id}`}
+            </Text>
+          </View>
+          <StatusBadge label={user?.role} />
+        </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          {viewMode === 'selection' ? (
-            /* ===================================================
-               PAGE 3 DESIGN: Home / Role Selector ("Are you?")
-               =================================================== */
-            <View style={styles.page3Container}>
-              {/* Profile Bar */}
-              <View style={styles.profileRow}>
-                <View style={styles.yellowAvatar}>
-                  <Ionicons name="person" size={26} color="#FFFFFF" />
-                </View>
-                <View style={styles.profileInfo}>
-                  <Text style={styles.profileName}>{user?.full_name || 'Martha Stewart'}</Text>
-                  <View style={styles.locationRow}>
-                    <Ionicons name="location-sharp" size={12} color="#1E293B" />
-                    <Text style={styles.locationText}>Dhaka • BUBT</Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* Welcome Back Heading */}
-              <Text style={styles.welcomeTitle}>Welcome back!</Text>
-
-              {/* Hero Lesson / Assistance Card */}
-              <View style={styles.heroCard}>
-                <View style={styles.heroLeft}>
-                  <View style={styles.intermediatePill}>
-                    <Text style={styles.intermediateText}>Intermediate</Text>
-                  </View>
-                  <Text style={styles.howHelpTitle}>How can{"\n"}I help you?</Text>
-                  <Text style={styles.instructorTag}>{user?.full_name || 'Martha Stewart'}</Text>
-                  <View style={styles.milestoneRow}>
-                    <View style={styles.redDiamond} />
-                    <Text style={styles.milestoneText}>
-                      Take this lesson to earn{"\n"}a new milestone
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Hero Illustration / Icon */}
-                <View style={styles.heroRight}>
-                  <View style={styles.assistantCircle}>
-                    <Ionicons name="person-circle" size={80} color="#254EDB" />
-                    <View style={styles.speechBubble}>
-                      <Ionicons name="chatbubble" size={24} color="#FFFFFF" />
-                    </View>
-                  </View>
-                </View>
-              </View>
-
-              {/* Section: Are you? */}
-              <Text style={styles.areYouTitle}>Are you?</Text>
-
-              {/* 3 Role Selection Cards */}
-              <View style={styles.roleSelectionGrid}>
-                {/* 1. Student Card */}
-                <TouchableOpacity
-                  style={[styles.roleCard, { backgroundColor: '#FFA928' }]}
-                  onPress={() => handleRoleSelect('STUDENT', '20244203028', 'Password123!')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="school" size={40} color="#FFFFFF" />
-                  <Text style={styles.roleCardText}>Student</Text>
-                </TouchableOpacity>
-
-                {/* 2. Admin Card */}
-                <TouchableOpacity
-                  style={[styles.roleCard, { backgroundColor: '#10B981' }]}
-                  onPress={() => handleRoleSelect('ADMIN', 'ADMIN-001', 'Password123!')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="settings-sharp" size={40} color="#FFFFFF" />
-                  <Text style={styles.roleCardText}>Admin</Text>
-                </TouchableOpacity>
-
-                {/* 3. Teacher Card */}
-                <TouchableOpacity
-                  style={[styles.roleCard, { backgroundColor: '#1D3BB9' }]}
-                  onPress={() => handleRoleSelect('TEACHER', 'T-1001', 'Password123!')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="person" size={40} color="#FFFFFF" />
-                  <Text style={styles.roleCardText}>Teacher</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          ) : (
-            /* ===================================================
-               PAGES 4, 5, 6 DESIGN: Selected Role Dashboard
-               =================================================== */
-            <View style={styles.dashboardContainer}>
-              {/* Selected Role Badge in Top Center */}
+        {/* Quick 1-Click Role Switcher Bar */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.roleBar}>
+          {DEMO_ACCOUNTS.map((acc) => {
+            const active = user?.role === acc.role;
+            return (
               <TouchableOpacity
-                style={[styles.topRoleBadge, { backgroundColor: roleConfig.bg }]}
-                onPress={() => setViewMode('selection')}
+                key={acc.role}
+                style={[styles.roleChip, active && styles.roleChipActive]}
+                onPress={() => quickLogin(acc.id, acc.password)}
+              >
+                <Text style={[styles.roleChipText, active && styles.roleChipTextActive]}>
+                  {acc.role}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {loading ? (
+        <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* KPI Summary Strip */}
+          <View style={styles.kpiRow}>
+            <TouchableOpacity style={styles.kpiCard} onPress={() => onNavigateService('routine')}>
+              <Text style={styles.kpiValue}>{todayClasses.length}</Text>
+              <Text style={styles.kpiLabel}>Today Classes</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.kpiCard} onPress={() => (onOpenNotice ? onOpenNotice() : onNavigateService('notices'))}>
+              <Text style={[styles.kpiValue, { color: '#D97706' }]}>{notices.length}</Text>
+              <Text style={styles.kpiLabel}>Notices</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.kpiCard} onPress={() => (onOpenAssignment ? onOpenAssignment() : onNavigateService('assignments'))}>
+              <Text style={[styles.kpiValue, { color: '#7C3AED' }]}>{assignments.length}</Text>
+              <Text style={styles.kpiLabel}>Due Tasks</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.kpiCard} onPress={() => onNavigateService('events')}>
+              <Text style={[styles.kpiValue, { color: '#059669' }]}>{events.length}</Text>
+              <Text style={styles.kpiLabel}>Events</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Quick Actions Grid */}
+          <View style={styles.quickGrid}>
+            {quickActions.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.quickItem}
+                onPress={() => onNavigateService(item.id)}
                 activeOpacity={0.8}
               >
-                <Ionicons name={roleConfig.icon} size={32} color="#FFFFFF" />
-                <Text style={styles.topRoleLabel}>{roleConfig.label}</Text>
+                <View style={[styles.quickIconBox, { backgroundColor: item.bg }]}>
+                  <Ionicons name={item.icon} size={20} color={item.color} />
+                </View>
+                <Text style={styles.quickLabel} numberOfLines={1}>{item.title}</Text>
               </TouchableOpacity>
+            ))}
+          </View>
 
-              {/* Switch Role Hint */}
-              <TouchableOpacity onPress={() => setViewMode('selection')} style={styles.switchRoleHint}>
-                <Text style={styles.switchRoleText}>Tap badge or here to switch role ⇄</Text>
-              </TouchableOpacity>
+          {/* 1. Today's Classes */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Today's Classes {todayDay ? `(${todayDay})` : ''}</Text>
+            <TouchableOpacity onPress={() => onNavigateService('routine')}>
+              <Text style={styles.seeAll}>Full Routine</Text>
+            </TouchableOpacity>
+          </View>
 
-              {/* 2x3 Grid of 6 Elevated Cards */}
-              <View style={styles.cardGrid}>
-                {gridCards.map((item) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={styles.gridCardItem}
-                    onPress={() => onNavigateService && onNavigateService(item.id)}
-                    activeOpacity={0.8}
-                  >
-                    {/* Centered Colored Icon */}
-                    <View style={styles.cardIconWrap}>
-                      <Ionicons name={item.icon} size={28} color={item.iconColor} />
-                    </View>
-
-                    {/* Title */}
-                    <Text style={styles.cardItemTitle}>{item.title}</Text>
-                    <Text style={styles.cardItemSub}>{item.subtitle}</Text>
-
-                    {/* Metric e.g. 4 / 5 */}
-                    <Text style={styles.cardItemMetric}>{item.metric}</Text>
-
-                    {/* Bottom Progress Bar */}
-                    <View style={styles.progressBarTrack}>
-                      <View
-                        style={[
-                          styles.progressBarFill,
-                          {
-                            backgroundColor: item.barColor,
-                            width: `${item.progress * 100}%`,
-                          },
-                        ]}
-                      />
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
+          {todayClasses.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Ionicons name="cafe-outline" size={22} color={COLORS.textMuted} />
+              <Text style={styles.emptyCardText}>No classes scheduled for today.</Text>
             </View>
+          ) : (
+            todayClasses.map((cls) => (
+              <TouchableOpacity
+                key={cls.routine_id}
+                style={styles.classCard}
+                onPress={() => onNavigateService('routine')}
+              >
+                <View style={styles.timeBadge}>
+                  <Text style={styles.timeText}>{cls.start_time}</Text>
+                  <Text style={styles.timeSub}>{cls.end_time}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.courseCode}>{cls.course_code} • Room {cls.room_number}</Text>
+                  <Text style={styles.cardTitle} numberOfLines={1}>{cls.course_title}</Text>
+                  <Text style={styles.cardSub}>{cls.teacher_name}</Text>
+                </View>
+              </TouchableOpacity>
+            ))
+          )}
+
+          {/* 2. Latest Notices */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Latest Notices</Text>
+            <TouchableOpacity onPress={() => (onOpenNotice ? onOpenNotice() : onNavigateService('notices'))}>
+              <Text style={styles.seeAll}>View All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {notices.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyCardText}>No active campus notices.</Text>
+            </View>
+          ) : (
+            notices.map((n) => (
+              <TouchableOpacity
+                key={n.notice_id}
+                style={styles.listCard}
+                onPress={() => (onOpenNotice ? onOpenNotice() : onNavigateService('notices'))}
+              >
+                <View style={styles.cardTopRow}>
+                  <View style={styles.tagPill}>
+                    <Text style={styles.tagText}>{n.category}</Text>
+                  </View>
+                  <StatusBadge label={n.priority} />
+                </View>
+                <Text style={styles.cardTitle} numberOfLines={1}>{n.title}</Text>
+                <Text style={styles.cardSub} numberOfLines={2}>{n.content}</Text>
+              </TouchableOpacity>
+            ))
+          )}
+
+          {/* 3. Upcoming Assignments */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Upcoming Assignments</Text>
+            <TouchableOpacity onPress={() => (onOpenAssignment ? onOpenAssignment() : onNavigateService('assignments'))}>
+              <Text style={styles.seeAll}>View All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {assignments.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyCardText}>No upcoming assignments due.</Text>
+            </View>
+          ) : (
+            assignments.map((a) => (
+              <TouchableOpacity
+                key={a.assignment_id}
+                style={styles.listCard}
+                onPress={() => (onOpenAssignment ? onOpenAssignment() : onNavigateService('assignments'))}
+              >
+                <View style={styles.cardTopRow}>
+                  <Text style={styles.courseCode}>{a.course_code}</Text>
+                  <StatusBadge label={a.my_submission_status || 'Pending'} />
+                </View>
+                <Text style={styles.cardTitle} numberOfLines={1}>{a.title}</Text>
+                <Text style={styles.cardSub}>
+                  Due: {new Date(a.due_date).toLocaleDateString()} • Total Marks: {a.total_marks}
+                </Text>
+              </TouchableOpacity>
+            ))
+          )}
+
+          {/* 4. Upcoming Campus Events */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Upcoming Events</Text>
+            <TouchableOpacity onPress={() => onNavigateService('events')}>
+              <Text style={styles.seeAll}>Explore</Text>
+            </TouchableOpacity>
+          </View>
+
+          {events.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyCardText}>No upcoming events right now.</Text>
+            </View>
+          ) : (
+            events.map((ev) => (
+              <TouchableOpacity
+                key={ev.event_id}
+                style={styles.listCard}
+                onPress={() => onNavigateService('events')}
+              >
+                <View style={styles.cardTopRow}>
+                  <Text style={styles.courseCode}>{ev.organizer}</Text>
+                  <Text style={styles.eventDateText}>{new Date(ev.event_date).toLocaleDateString()}</Text>
+                </View>
+                <Text style={styles.cardTitle} numberOfLines={1}>{ev.title}</Text>
+                <Text style={styles.cardSub}>
+                  {ev.venue} • {ev.registered_count || 0}/{ev.capacity} registered
+                </Text>
+              </TouchableOpacity>
+            ))
           )}
         </ScrollView>
-
-        {/* Bottom Decorative Wave */}
-        <BottomWave />
-      </View>
-    );
+      )}
+    </View>
+  );
 };
 
 const styles = StyleSheet.create({
-  screenWrapper: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    position: 'relative',
+  container: { flex: 1, backgroundColor: COLORS.background },
+  headerBanner: {
+    backgroundColor: '#1D3BB9',
+    paddingTop: 18,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 55,
-  },
-
-  /* Page 3 Styles */
-  page3Container: {
-    width: '100%',
-  },
-  profileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  yellowAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FBBF24',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    ...SHADOWS.card,
-  },
-  profileInfo: {
-    justifyContent: 'center',
-  },
-  profileName: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#1E293B',
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-    gap: 3,
-  },
-  locationText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  welcomeTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#1E293B',
-    marginBottom: 14,
-  },
-  heroCard: {
-    backgroundColor: '#E0F2FE',
-    borderRadius: 20,
-    padding: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-    ...SHADOWS.card,
-  },
-  heroLeft: {
-    flex: 1,
-  },
-  intermediatePill: {
-    backgroundColor: '#BAE6FD',
+  headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brandSub: { fontSize: 11, fontWeight: '700', color: '#BFDBFE', letterSpacing: 0.4 },
+  greeting: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  metaText: { fontSize: 12, color: '#DBEAFE', marginTop: 2 },
+  roleBar: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  roleChip: {
     paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 12,
-    alignSelf: 'flex-start',
-    marginBottom: 8,
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
-  intermediateText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#0284C7',
-  },
-  howHelpTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#1E293B',
-    lineHeight: 22,
-    marginBottom: 6,
-  },
-  instructorTag: {
-    fontSize: 11,
-    color: '#0284C7',
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  milestoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  redDiamond: {
-    width: 8,
-    height: 8,
-    backgroundColor: '#EF4444',
-    transform: [{ rotate: '45deg' }],
-  },
-  milestoneText: {
-    fontSize: 10,
-    color: '#64748B',
-    lineHeight: 14,
-  },
-  heroRight: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  assistantCircle: {
-    position: 'relative',
-  },
-  speechBubble: {
-    position: 'absolute',
-    top: 2,
-    right: -2,
-    backgroundColor: '#93C5FD',
-    borderRadius: 12,
-    padding: 2,
-  },
-  areYouTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#1E293B',
-    marginBottom: 12,
-  },
-  roleSelectionGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  roleCard: {
-    flex: 1,
-    height: 100,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 10,
-    ...SHADOWS.card,
-  },
-  roleCardText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 6,
-  },
+  roleChipActive: { backgroundColor: '#FBBF24' },
+  roleChipText: { fontSize: 10, fontWeight: '700', color: '#E0E7FF' },
+  roleChipTextActive: { color: '#1E293B' },
 
-  /* Pages 4, 5, 6 Styles */
-  dashboardContainer: {
+  scrollContent: { padding: 14, paddingBottom: 24 },
+  kpiRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  kpiCard: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    paddingVertical: 10,
     alignItems: 'center',
-    width: '100%',
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    ...SHADOWS.small,
   },
-  topRoleBadge: {
-    width: 90,
-    height: 82,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-    marginBottom: 6,
-    ...SHADOWS.card,
-  },
-  topRoleLabel: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 4,
-  },
-  switchRoleHint: {
-    marginBottom: 16,
-  },
-  switchRoleText: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
-  },
-  cardGrid: {
+  kpiValue: { fontSize: 18, fontWeight: '800', color: COLORS.primary },
+  kpiLabel: { fontSize: 10, fontWeight: '600', color: COLORS.textMuted, marginTop: 2 },
+
+  quickGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    width: '100%',
-    rowGap: 14,
+    marginBottom: 12,
+    rowGap: 10,
   },
-  gridCardItem: {
-    width: '47.5%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
+  quickItem: {
+    width: '31.5%',
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    ...SHADOWS.card,
+    borderColor: COLORS.borderLight,
+    ...SHADOWS.small,
   },
-  cardIconWrap: {
-    width: 44,
-    height: 44,
+  quickIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
   },
-  cardItemTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#1E293B',
-    textAlign: 'center',
-  },
-  cardItemSub: {
-    fontSize: 10,
-    color: '#94A3B8',
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  cardItemMetric: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#64748B',
+  quickLabel: { fontSize: 11, fontWeight: '700', color: COLORS.textPrimary },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
     marginBottom: 8,
   },
-  progressBarTrack: {
-    width: '85%',
-    height: 4,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 2,
-    overflow: 'hidden',
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: COLORS.primaryDark },
+  seeAll: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
+
+  emptyCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    marginBottom: 8,
   },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 2,
+  emptyCardText: { fontSize: 12, color: COLORS.textMuted },
+
+  classCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.primary,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    gap: 12,
+    ...SHADOWS.small,
   },
+  timeBadge: {
+    backgroundColor: '#EFF6FF',
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+    minWidth: 74,
+  },
+  timeText: { fontSize: 11, fontWeight: '800', color: COLORS.primary },
+  timeSub: { fontSize: 10, color: COLORS.textMuted, marginTop: 1 },
+
+  listCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    ...SHADOWS.small,
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  tagPill: { backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  tagText: { fontSize: 10, fontWeight: '700', color: COLORS.primary },
+  courseCode: { fontSize: 11, fontWeight: '800', color: COLORS.primary },
+  eventDateText: { fontSize: 11, fontWeight: '700', color: '#D97706' },
+  cardTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textPrimary, marginTop: 2 },
+  cardSub: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2, lineHeight: 16 },
 });

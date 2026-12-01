@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getPool, sql } = require('../config/db');
 const { secret, expiresIn } = require('../config/jwt');
+const { isValidEmail, isValidPassword } = require('../middleware/validate');
 
 exports.login = async (req, res) => {
   const { identifier, password } = req.body; // identifier can be email or university_id
@@ -58,10 +59,20 @@ exports.login = async (req, res) => {
 };
 
 exports.register = async (req, res) => {
-  const { university_id, full_name, email, password, role = 'STUDENT', department_id, semester, section, phone } = req.body;
+  const { university_id, full_name, email, password, department_id, semester, section, phone } = req.body;
+  // Security: Public self-registration is strictly locked to STUDENT role (prevents privilege escalation)
+  const role = 'STUDENT';
 
   if (!university_id || !full_name || !email || !password) {
     return res.status(400).json({ success: false, message: 'university_id, full_name, email and password are required.' });
+  }
+
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
+  }
+
+  if (!isValidPassword(password)) {
+    return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
   }
 
   try {

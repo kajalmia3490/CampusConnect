@@ -64,7 +64,7 @@ function MainApp() {
           <View style={styles.tabWrapper}>
             <TopWave showPlus={false} />
             <View style={styles.tabBody}>
-              <NotificationsScreen />
+              <NotificationsScreen onNavigateService={handleNavigateService} />
             </View>
             <BottomWave />
           </View>
@@ -83,27 +83,6 @@ function MainApp() {
         return <HomeScreen onNavigateService={handleNavigateService} />;
     }
   };
-
-  // If home screen, HomeScreen already manages its outer phone container
-  if (activeTab === 'home') {
-    return (
-      <View style={styles.outerCanvas}>
-        <StatusBar barStyle="light-content" backgroundColor="#1D3BB9" />
-        <View style={styles.phoneContainer}>
-          <View style={styles.body}>{renderActiveScreen()}</View>
-          <BottomNav
-            activeTab={activeTab}
-            onTabSelect={(tab) => {
-              if (tab === 'services' && activeTab !== 'services') {
-                setTargetService(null);
-              }
-              setActiveTab(tab);
-            }}
-          />
-        </View>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.outerCanvas}>

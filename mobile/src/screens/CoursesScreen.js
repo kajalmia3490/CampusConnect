@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Alert, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
 import { api } from '../services/api';
@@ -10,10 +10,44 @@ export const CoursesScreen = ({ onBack, onSelectCourse }) => {
   const [courses, setCourses] = useState([]);
   const [filterMy, setFilterMy] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [courseDetail, setCourseDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   useEffect(() => {
     fetchCourses();
   }, [filterMy]);
+
+  const handleOpenCourse = async (course) => {
+    if (onSelectCourse) {
+      onSelectCourse(course);
+      return;
+    }
+    try {
+      setDetailLoading(true);
+      setCourseDetail({ ...course, materials: [], assignments: [] });
+      const res = await api.getCourseById(course.course_id);
+      if (res.success && res.course) {
+        setCourseDetail(res.course);
+      }
+    } catch (e) {
+      Alert.alert('Error', e.message);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const handleEnroll = async (courseId) => {
+    try {
+      const res = await api.enrollCourse(courseId);
+      if (res.success) {
+        Alert.alert('Enrolled', 'Successfully enrolled in this course!');
+        setCourseDetail((prev) => (prev ? { ...prev, isEnrolled: true } : prev));
+        fetchCourses();
+      }
+    } catch (e) {
+      Alert.alert('Notice', e.message);
+    }
+  };
 
   const fetchCourses = async () => {
     try {
@@ -77,7 +111,7 @@ export const CoursesScreen = ({ onBack, onSelectCourse }) => {
             <TouchableOpacity
               key={c.course_id}
               style={styles.card}
-              onPress={() => onSelectCourse && onSelectCourse(c)}
+              onPress={() => handleOpenCourse(c)}
               activeOpacity={0.8}
             >
               <View style={styles.cardTop}>
@@ -114,6 +148,81 @@ export const CoursesScreen = ({ onBack, onSelectCourse }) => {
           ))
         )}
       </ScrollView>
+
+      {/* Course Detail Modal */}
+      <Modal visible={Boolean(courseDetail)} animationType="slide" transparent>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: COLORS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, maxHeight: '85%' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <View style={{ flex: 1, marginRight: 10 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.primary }}>{courseDetail?.course_code} • Sem {courseDetail?.semester}</Text>
+                <Text style={{ fontSize: 17, fontWeight: '800', color: COLORS.primaryDark }}>{courseDetail?.course_title}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setCourseDetail(null)}>
+                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            {detailLoading ? (
+              <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 30 }} />
+            ) : (
+              <ScrollView>
+                <Text style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 10 }}>
+                  Instructor: <Text style={{ fontWeight: '700', color: COLORS.textPrimary }}>{courseDetail?.teacher_name || 'Assigned Faculty'}</Text> • {courseDetail?.credits} Credits
+                </Text>
+                {Boolean(courseDetail?.description) && (
+                  <Text style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 14, lineHeight: 19 }}>
+                    {courseDetail.description}
+                  </Text>
+                )}
+
+                {user?.role === 'STUDENT' && !courseDetail?.isEnrolled && (
+                  <TouchableOpacity
+                    style={{ backgroundColor: COLORS.primary, paddingVertical: 11, borderRadius: 10, alignItems: 'center', marginBottom: 14 }}
+                    onPress={() => handleEnroll(courseDetail.course_id)}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Enroll in Course</Text>
+                  </TouchableOpacity>
+                )}
+
+                <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.primaryDark, marginBottom: 6 }}>
+                  Learning Materials ({courseDetail?.materials?.length || 0})
+                </Text>
+                {(!courseDetail?.materials || courseDetail.materials.length === 0) ? (
+                  <Text style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 12 }}>No materials uploaded yet.</Text>
+                ) : (
+                  courseDetail.materials.map((m) => (
+                    <TouchableOpacity
+                      key={m.material_id}
+                      style={{ backgroundColor: COLORS.background, padding: 10, borderRadius: 8, marginBottom: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+                      onPress={() => Linking.openURL(m.file_url).catch(() => Alert.alert('Material', m.file_url))}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.textPrimary, flex: 1 }}>{m.title}</Text>
+                      <Ionicons name="open-outline" size={16} color={COLORS.primary} />
+                    </TouchableOpacity>
+                  ))
+                )}
+
+                <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.primaryDark, marginTop: 8, marginBottom: 6 }}>
+                  Assignments ({courseDetail?.assignments?.length || 0})
+                </Text>
+                {(!courseDetail?.assignments || courseDetail.assignments.length === 0) ? (
+                  <Text style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 12 }}>No assignments posted yet.</Text>
+                ) : (
+                  courseDetail.assignments.map((a) => (
+                    <View key={a.assignment_id} style={{ backgroundColor: COLORS.background, padding: 10, borderRadius: 8, marginBottom: 6 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.textPrimary }}>{a.title}</Text>
+                      <Text style={{ fontSize: 11, color: COLORS.textMuted }}>
+                        Due: {new Date(a.due_date).toLocaleDateString()} • {a.total_marks} Marks
+                      </Text>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };

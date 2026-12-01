@@ -80,9 +80,29 @@ exports.createItem = async (req, res) => {
 exports.updateItemStatus = async (req, res) => {
   const { id } = req.params;
   const { status } = req.body; // 'Active', 'Claimed', 'Returned'
+  const allowedStatuses = ['Active', 'Claimed', 'Returned'];
+
+  if (!status || !allowedStatuses.includes(status)) {
+    return res.status(400).json({ success: false, message: 'Status must be one of: Active, Claimed, Returned.' });
+  }
 
   try {
     const pool = await getPool();
+    // RLS: Verify item exists and requester is owner, STAFF, or ADMIN
+    const existingRes = await pool.request()
+      .input('id', sql.Int, id)
+      .query('SELECT item_id, user_id FROM LostAndFound WHERE item_id = @id');
+
+    if (existingRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Item not found.' });
+    }
+
+    const item = existingRes.recordset[0];
+    const isPrivileged = req.user.role === 'ADMIN' || req.user.role === 'STAFF';
+    if (!isPrivileged && item.user_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied. Only the reporter, staff, or admin can update this item.' });
+    }
+
     const result = await pool.request()
       .input('id', sql.Int, id)
       .input('status', sql.VarChar, status)
@@ -92,10 +112,6 @@ exports.updateItemStatus = async (req, res) => {
         OUTPUT INSERTED.*
         WHERE item_id = @id;
       `);
-
-    if (result.recordset.length === 0) {
-      return res.status(404).json({ success: false, message: 'Item not found.' });
-    }
 
     return res.json({ success: true, message: 'Status updated successfully.', item: result.recordset[0] });
   } catch (err) {

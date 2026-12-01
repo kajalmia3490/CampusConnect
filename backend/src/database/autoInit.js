@@ -8,7 +8,7 @@ async function autoInitDatabase() {
     
     // Check if tables already exist
     const checkRes = await pool.request().query("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'Users'");
-    if (checkRes.recordset[0].cnt > 0) {
+    if (checkRes.recordset && checkRes.recordset[0] && checkRes.recordset[0].cnt > 0) {
       console.log(' Database tables already initialized.');
       return;
     }
@@ -31,7 +31,10 @@ async function autoInitDatabase() {
 
     // Seed data
     console.log(' Seeding default demo users & courses...');
-    require('./seedData');
+    const seed = require('./seedData');
+    if (typeof seed === 'function') {
+      await seed();
+    }
   } catch (err) {
     console.error(' Auto-init warning (non-fatal):', err.message);
   }

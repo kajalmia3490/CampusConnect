@@ -18,7 +18,7 @@ const CATEGORIES = [
   'Other',
 ];
 
-const STATUS_FILTERS = ['All', 'Pending', 'In Progress', 'Resolved'];
+const STATUS_FILTERS = ['All', 'Pending', 'Under Review', 'In Progress', 'Resolved', 'Rejected'];
 
 export const ComplaintsScreen = ({ onBack }) => {
   const { user } = useAuth();
@@ -43,11 +43,18 @@ export const ComplaintsScreen = ({ onBack }) => {
   const [updateModalVisible, setUpdateModalVisible] = useState(false);
   const [updatedStatus, setUpdatedStatus] = useState('In Progress');
   const [statusRemarks, setStatusRemarks] = useState('');
+  const [staffList, setStaffList] = useState([]);
+  const [assignedStaffId, setAssignedStaffId] = useState(null);
 
   const isStaffOrAdmin = user?.role === 'STAFF' || user?.role === 'ADMIN';
 
   useEffect(() => {
     fetchComplaints();
+    if (user?.role === 'ADMIN') {
+      api.getAdminUsers({ role: 'STAFF' }).then((r) => {
+        if (r.success) setStaffList(r.users || []);
+      }).catch(() => {});
+    }
   }, [activeFilter]);
 
   const fetchComplaints = async () => {
@@ -120,6 +127,7 @@ export const ComplaintsScreen = ({ onBack }) => {
       const res = await api.updateComplaintStatus(selectedComplaint.complaint_id, {
         status: updatedStatus,
         remarks: statusRemarks,
+        ...(user?.role === 'ADMIN' && assignedStaffId !== null ? { assigned_staff_id: assignedStaffId } : {}),
       });
 
       if (res.success) {
@@ -234,6 +242,7 @@ export const ComplaintsScreen = ({ onBack }) => {
             </View>
 
             <ScrollView style={{ paddingVertical: 8 }}>
+              {detailLoading && <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 10 }} />}
               {/* Status and Category Chips */}
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
                 <StatusBadge label={selectedComplaint?.status} />
@@ -306,6 +315,25 @@ export const ComplaintsScreen = ({ onBack }) => {
                 </TouchableOpacity>
               ))}
             </View>
+
+            {user?.role === 'ADMIN' && staffList.length > 0 && (
+              <>
+                <Text style={styles.inputLabel}>Assign Maintenance Staff</Text>
+                <View style={styles.statusChipRow}>
+                  {staffList.map((st) => (
+                    <TouchableOpacity
+                      key={st.user_id}
+                      style={[styles.stChip, assignedStaffId === st.user_id && styles.activeStChip]}
+                      onPress={() => setAssignedStaffId(st.user_id)}
+                    >
+                      <Text style={[styles.stText, assignedStaffId === st.user_id && styles.activeStText]}>
+                        {st.full_name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            )}
 
             <Text style={styles.inputLabel}>Official Remarks / Actions Taken</Text>
             <TextInput

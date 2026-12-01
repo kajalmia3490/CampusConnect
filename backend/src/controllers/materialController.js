@@ -91,6 +91,18 @@ exports.deleteMaterial = async (req, res) => {
   const { id } = req.params;
   try {
     const pool = await getPool();
+    const existingRes = await pool.request()
+      .input('id', sql.Int, id)
+      .query('SELECT material_id, uploaded_by FROM LearningMaterials WHERE material_id = @id');
+
+    if (existingRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Material not found.' });
+    }
+
+    if (req.user.role !== 'ADMIN' && existingRes.recordset[0].uploaded_by !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied. You can only delete materials you uploaded.' });
+    }
+
     await pool.request().input('id', sql.Int, id).query('DELETE FROM LearningMaterials WHERE material_id = @id');
     return res.json({ success: true, message: 'Material deleted successfully.' });
   } catch (err) {

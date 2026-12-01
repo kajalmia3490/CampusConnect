@@ -53,3 +53,15 @@ exports.markAllAsRead = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Failed to mark notifications.', error: err.message });
   }
 };
+
+// In-memory / push token registration ready for FCM / Expo Push
+const devicePushTokens = new Map();
+
+exports.registerPushToken = async (req, res) => {
+  const { push_token, platform = 'web' } = req.body;
+  if (!push_token || typeof push_token !== 'string') {
+    return res.status(400).json({ success: false, message: 'push_token is required.' });
+  }
+  devicePushTokens.set(req.user.user_id, { push_token, platform, updated_at: new Date() });
+  return res.json({ success: true, message: 'Push notification token registered.' });
+};

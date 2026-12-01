@@ -13,10 +13,21 @@ export const AuthScreen = () => {
   const [username, setUsername] = useState('20244203028');
   const [pinCode, setPinCode] = useState('Password123!');
 
+  const [regUid, setRegUid] = useState('');
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
-  const [regRole, setRegRole] = useState('STUDENT');
+  const [regDeptId, setRegDeptId] = useState(1);
+  const [regSemester, setRegSemester] = useState('6');
+  const [regSection, setRegSection] = useState('1');
+
+  const DEPARTMENTS = [
+    { id: 1, code: 'CSE' },
+    { id: 2, code: 'EEE' },
+    { id: 3, code: 'BBA' },
+    { id: 4, code: 'ENG' },
+    { id: 5, code: 'LAW' },
+  ];
 
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,21 +47,28 @@ export const AuthScreen = () => {
   };
 
   const handleRegister = async () => {
-    if (!regName || !regEmail || !regPassword) {
+    if (!regName.trim() || !regEmail.trim() || !regPassword) {
       setErrorMsg('Please enter your Name, Email address, and Password.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim())) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (regPassword.length < 6) {
+      setErrorMsg('Password must be at least 6 characters long.');
       return;
     }
     setErrorMsg('');
     setIsSubmitting(true);
     const res = await register({
-      university_id: 'BUBT-' + Math.floor(100000 + Math.random() * 900000),
-      full_name: regName,
-      email: regEmail,
+      university_id: regUid.trim() || ('BUBT-' + Math.floor(100000 + Math.random() * 900000)),
+      full_name: regName.trim(),
+      email: regEmail.trim(),
       password: regPassword,
-      role: regRole,
-      department_id: 1,
-      semester: 6,
-      section: '1',
+      department_id: regDeptId,
+      semester: parseInt(regSemester, 10) || 1,
+      section: regSection.trim() || '1',
     });
     setIsSubmitting(false);
     if (!res.success) {
@@ -182,8 +200,19 @@ export const AuthScreen = () => {
               <View style={styles.inputGroup}>
                 <TextInput
                   style={styles.pillInput}
-                  placeholder="Name"
-                  placeholderTextColor="#94A3B8"
+                  placeholder="Student ID (e.g. 20244203099)"
+                  placeholderTextColor="#CBD5E1"
+                  value={regUid}
+                  onChangeText={setRegUid}
+                  autoCapitalize="characters"
+                />
+              </View>
+
+              <View style={styles.inputGroup}>
+                <TextInput
+                  style={styles.pillInput}
+                  placeholder="Full Name"
+                  placeholderTextColor="#CBD5E1"
                   value={regName}
                   onChangeText={setRegName}
                 />
@@ -192,8 +221,8 @@ export const AuthScreen = () => {
               <View style={styles.inputGroup}>
                 <TextInput
                   style={styles.pillInput}
-                  placeholder="Email address"
-                  placeholderTextColor="#94A3B8"
+                  placeholder="University Email address"
+                  placeholderTextColor="#CBD5E1"
                   value={regEmail}
                   onChangeText={setRegEmail}
                   keyboardType="email-address"
@@ -204,25 +233,43 @@ export const AuthScreen = () => {
               <View style={styles.inputGroup}>
                 <TextInput
                   style={styles.pillInput}
-                  placeholder="Password"
-                  placeholderTextColor="#94A3B8"
+                  placeholder="Password (min 6 chars)"
+                  placeholderTextColor="#CBD5E1"
                   value={regPassword}
                   onChangeText={setRegPassword}
                   secureTextEntry
                 />
               </View>
 
-              {/* Role selector */}
+              {/* Department selector */}
               <View style={styles.roleRow}>
-                {['STUDENT', 'TEACHER', 'STAFF'].map((r) => (
+                {DEPARTMENTS.map((d) => (
                   <TouchableOpacity
-                    key={r}
-                    style={[styles.roleChip, regRole === r && styles.activeRoleChip]}
-                    onPress={() => setRegRole(r)}
+                    key={d.id}
+                    style={[styles.roleChip, regDeptId === d.id && styles.activeRoleChip]}
+                    onPress={() => setRegDeptId(d.id)}
                   >
-                    <Text style={[styles.roleChipText, regRole === r && styles.activeRoleChipText]}>{r}</Text>
+                    <Text style={[styles.roleChipText, regDeptId === d.id && styles.activeRoleChipText]}>{d.code}</Text>
                   </TouchableOpacity>
                 ))}
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 10, width: '100%', marginBottom: 12 }}>
+                <TextInput
+                  style={[styles.pillInput, { flex: 1 }]}
+                  placeholder="Semester (1-12)"
+                  placeholderTextColor="#CBD5E1"
+                  value={regSemester}
+                  onChangeText={setRegSemester}
+                  keyboardType="numeric"
+                />
+                <TextInput
+                  style={[styles.pillInput, { flex: 1 }]}
+                  placeholder="Section (e.g. 1)"
+                  placeholderTextColor="#CBD5E1"
+                  value={regSection}
+                  onChangeText={setRegSection}
+                />
               </View>
 
               {/* Sign Up Button (Gold/Amber Pill) */}

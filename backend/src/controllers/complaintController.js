@@ -17,12 +17,11 @@ exports.getComplaints = async (req, res) => {
 
     const request = pool.request();
 
-    // If STUDENT: only see their own complaints
-    if (req.user.role === 'STUDENT') {
+    // RLS: STUDENT and TEACHER only see their own complaints; STAFF sees assigned or unassigned; ADMIN sees all
+    if (req.user.role === 'STUDENT' || req.user.role === 'TEACHER') {
       query += ` AND c.user_id = @userId`;
       request.input('userId', sql.Int, req.user.user_id);
     } else if (req.user.role === 'STAFF') {
-      // Staff can see all complaints or those assigned to them
       query += ` AND (c.assigned_staff_id = @userId OR c.assigned_staff_id IS NULL)`;
       request.input('userId', sql.Int, req.user.user_id);
     }
@@ -74,9 +73,12 @@ exports.getComplaintById = async (req, res) => {
 
     const complaint = result.recordset[0];
 
-    // Check permission: Student can only view their own
-    if (req.user.role === 'STUDENT' && complaint.user_id !== req.user.user_id) {
+    // RLS Check permission
+    if ((req.user.role === 'STUDENT' || req.user.role === 'TEACHER') && complaint.user_id !== req.user.user_id) {
       return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    if (req.user.role === 'STAFF' && complaint.assigned_staff_id && complaint.assigned_staff_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied. This ticket is assigned to another staff member.' });
     }
 
     // Get timeline
@@ -150,8 +152,9 @@ exports.updateComplaintStatus = async (req, res) => {
   const { id } = req.params;
   const { status, remarks = '', assigned_staff_id } = req.body;
 
-  if (!status) {
-    return res.status(400).json({ success: false, message: 'Status is required.' });
+  const allowedStatuses = ['Pending', 'Under Review', 'In Progress', 'Resolved', 'Rejected'];
+  if (!status || !allowedStatuses.includes(status)) {
+    return res.status(400).json({ success: false, message: `Status must be one of: ${allowedStatuses.join(', ')}.` });
   }
 
   try {

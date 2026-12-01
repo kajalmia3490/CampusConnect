@@ -10,7 +10,7 @@ export const BottomNav = ({ activeTab, onTabSelect }) => {
   const tabs = [
     { key: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
     { key: 'services', label: 'Services', icon: 'grid-outline', activeIcon: 'grid' },
-    { key: 'notifications', label: 'Alerts', icon: 'notifications-outline', activeIcon: 'notifications', badge: unreadNotifications },
+    { key: 'notifications', label: 'Notifications', icon: 'notifications-outline', activeIcon: 'notifications', badge: unreadNotifications },
     { key: 'profile', label: 'Profile', icon: 'person-outline', activeIcon: 'person' },
   ];
 

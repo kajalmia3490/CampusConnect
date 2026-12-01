@@ -100,6 +100,10 @@ exports.getAssignmentById = async (req, res) => {
         mySubmission = subRes.recordset[0];
       }
     } else if (req.user.role === 'TEACHER' || req.user.role === 'ADMIN') {
+      // RLS: Teacher can only view submissions for their own assignments
+      if (req.user.role === 'TEACHER' && assignment.teacher_id !== req.user.user_id) {
+        return res.status(403).json({ success: false, message: 'Access denied. You can only view submissions for your own assignments.' });
+      }
       const allSubRes = await pool.request()
         .input('aid', sql.Int, id)
         .query(`
@@ -233,15 +237,40 @@ exports.gradeSubmission = async (req, res) => {
   const { submissionId } = req.params;
   const { marks_obtained, feedback } = req.body;
 
-  if (marks_obtained === undefined || marks_obtained === null) {
-    return res.status(400).json({ success: false, message: 'Marks obtained is required.' });
+  const numericMarks = Number(marks_obtained);
+  if (marks_obtained === undefined || marks_obtained === null || Number.isNaN(numericMarks) || numericMarks < 0) {
+    return res.status(400).json({ success: false, message: 'Valid non-negative marks_obtained is required.' });
   }
 
   try {
     const pool = await getPool();
+
+    // RLS & bounds check: verify assignment ownership and total_marks
+    const checkRes = await pool.request()
+      .input('subId', sql.Int, submissionId)
+      .query(`
+        SELECT s.submission_id, s.assignment_id, a.teacher_id, a.total_marks
+        FROM AssignmentSubmissions s
+        INNER JOIN Assignments a ON s.assignment_id = a.assignment_id
+        WHERE s.submission_id = @subId
+      `);
+
+    if (checkRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Submission not found.' });
+    }
+
+    const meta = checkRes.recordset[0];
+    if (req.user.role === 'TEACHER' && meta.teacher_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied. You can only grade submissions for your own assignments.' });
+    }
+
+    if (meta.total_marks && numericMarks > meta.total_marks) {
+      return res.status(400).json({ success: false, message: `Marks (${numericMarks}) cannot exceed total marks (${meta.total_marks}).` });
+    }
+
     const result = await pool.request()
       .input('subId', sql.Int, submissionId)
-      .input('marks', sql.Decimal(5, 2), marks_obtained)
+      .input('marks', sql.Decimal(5, 2), numericMarks)
       .input('feedback', sql.NVarChar, feedback || '')
       .query(`
         UPDATE AssignmentSubmissions

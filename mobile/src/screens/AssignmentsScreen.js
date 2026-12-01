@@ -107,12 +107,15 @@ export const AssignmentsScreen = ({ onBack }) => {
 
     try {
       setIsSubmitting(true);
+      const parsedDue = newDueDate && !Number.isNaN(new Date(newDueDate).getTime())
+        ? new Date(newDueDate).toISOString()
+        : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
       const res = await api.createAssignment({
         course_id: selectedCourseId,
         title: newTitle,
         description: newDesc,
-        due_date: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
-        total_marks: parseInt(newMarks) || 20,
+        due_date: parsedDue,
+        total_marks: parseInt(newMarks, 10) || 20,
       });
 
       if (res.success) {
@@ -262,7 +265,7 @@ export const AssignmentsScreen = ({ onBack }) => {
                       {a.my_submission_status ? 'Update Submission' : 'Submit Solution'}
                     </Text>
                   </TouchableOpacity>
-                ) : (
+                ) : isTeacherOrAdmin ? (
                   <TouchableOpacity
                     style={styles.reviewBtn}
                     onPress={() => handleOpenReview(a)}
@@ -270,7 +273,7 @@ export const AssignmentsScreen = ({ onBack }) => {
                     <Ionicons name="eye-outline" size={16} color={COLORS.primary} />
                     <Text style={styles.reviewBtnText}>Review & Grade Submissions</Text>
                   </TouchableOpacity>
-                )}
+                ) : null}
               </View>
             </View>
           ))
@@ -364,6 +367,14 @@ export const AssignmentsScreen = ({ onBack }) => {
                 value={newDesc}
                 onChangeText={setNewDesc}
                 multiline
+              />
+
+              <Text style={styles.inputLabel}>Due Date (YYYY-MM-DD)</Text>
+              <TextInput
+                style={styles.formInput}
+                placeholder="e.g. 2026-12-15"
+                value={newDueDate}
+                onChangeText={setNewDueDate}
               />
 
               <Text style={styles.inputLabel}>Total Marks</Text>

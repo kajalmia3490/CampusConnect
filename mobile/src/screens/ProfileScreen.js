@@ -7,7 +7,15 @@ import { api, getBaseUrl, setCustomApiUrl } from '../services/api';
 import { StatusBadge } from '../components/StatusBadge';
 
 export const ProfileScreen = () => {
-  const { user, logout, quickLogin } = useAuth();
+  const { user, logout, quickLogin, updateUser } = useAuth();
+
+  // Edit Profile Modal
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editSemester, setEditSemester] = useState('');
+  const [editSection, setEditSection] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // Server API URL Modal
   const [serverModalVisible, setServerModalVisible] = useState(false);
@@ -49,6 +57,41 @@ export const ProfileScreen = () => {
       Alert.alert('Error', e.message);
     } finally {
       setIsChangingPwd(false);
+    }
+  };
+
+  const openEditProfile = () => {
+    setEditName(user?.full_name || '');
+    setEditPhone(user?.phone || '');
+    setEditSemester(user?.semester ? String(user.semester) : '6');
+    setEditSection(user?.section ? String(user.section) : '1');
+    setEditModalVisible(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!editName.trim()) {
+      Alert.alert('Required', 'Full name cannot be empty.');
+      return;
+    }
+    try {
+      setIsSavingProfile(true);
+      const payload = {
+        full_name: editName.trim(),
+        phone: editPhone.trim(),
+        ...(user?.role === 'STUDENT'
+          ? { semester: parseInt(editSemester, 10) || user?.semester || 6, section: editSection.trim() || '1' }
+          : {}),
+      };
+      const res = await api.updateProfile(payload);
+      if (res.success) {
+        updateUser(res.user || payload);
+        setEditModalVisible(false);
+        Alert.alert('Updated', 'Your profile has been updated.');
+      }
+    } catch (e) {
+      Alert.alert('Error', e.message);
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
@@ -105,7 +148,7 @@ export const ProfileScreen = () => {
               <Ionicons name="ribbon-outline" size={18} color="#D97706" />
               <View style={styles.infoCol}>
                 <Text style={styles.infoLabel}>Degree Program</Text>
-                <Text style={styles.infoValue}>B.Sc. in Computer Science & Engineering</Text>
+                <Text style={styles.infoValue}>B.Sc. / Undergraduate in {user?.department_name || 'CSE'}</Text>
               </View>
             </View>
           </>
@@ -150,6 +193,14 @@ export const ProfileScreen = () => {
       <View style={styles.sectionCard}>
         <Text style={styles.sectionTitle}>Security & Preferences</Text>
 
+        <TouchableOpacity style={styles.menuItem} onPress={openEditProfile}>
+          <View style={styles.menuLeft}>
+            <Ionicons name="create-outline" size={20} color={COLORS.primary} />
+            <Text style={styles.menuText}>Edit Profile Information</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => { setApiUrlInput(getBaseUrl()); setServerModalVisible(true); }}>
           <View style={styles.menuLeft}>
             <Ionicons name="server-outline" size={20} color={COLORS.primary} />
@@ -187,6 +238,68 @@ export const ProfileScreen = () => {
           React Native • Node.js Express • MS SQL Server
         </Text>
       </View>
+
+      {/* Edit Profile Modal */}
+      <Modal visible={editModalVisible} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Edit Profile</Text>
+              <TouchableOpacity onPress={() => setEditModalVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.inputLabel}>Full Name</Text>
+            <TextInput
+              style={styles.formInput}
+              placeholder="Full Name"
+              value={editName}
+              onChangeText={setEditName}
+            />
+
+            <Text style={styles.inputLabel}>Phone Number</Text>
+            <TextInput
+              style={styles.formInput}
+              placeholder="+88017..."
+              value={editPhone}
+              onChangeText={setEditPhone}
+            />
+
+            {user?.role === 'STUDENT' && (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.inputLabel}>Semester</Text>
+                  <TextInput
+                    style={styles.formInput}
+                    placeholder="6"
+                    value={editSemester}
+                    onChangeText={setEditSemester}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.inputLabel}>Section</Text>
+                  <TextInput
+                    style={styles.formInput}
+                    placeholder="1"
+                    value={editSection}
+                    onChangeText={setEditSection}
+                  />
+                </View>
+              </View>
+            )}
+
+            <TouchableOpacity style={styles.pwdSubmitBtn} onPress={handleSaveProfile} disabled={isSavingProfile}>
+              {isSavingProfile ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.pwdSubmitText}>Save Changes</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* Change Password Modal */}
       <Modal visible={pwdModalVisible} animationType="slide" transparent>

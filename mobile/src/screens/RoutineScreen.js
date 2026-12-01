@@ -5,23 +5,28 @@ import { COLORS, SHADOWS } from '../theme/theme';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday'];
+const getTodayDay = () => {
+  const name = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date().getDay()];
+  return DAYS.includes(name) ? name : 'Sunday';
+};
 
 export const RoutineScreen = ({ onBack }) => {
   const { user } = useAuth();
-  const [selectedDay, setSelectedDay] = useState(DAYS[0]);
+  const [viewMode, setViewMode] = useState('daily'); // 'daily' | 'weekly'
+  const [selectedDay, setSelectedDay] = useState(getTodayDay());
   const [routines, setRoutines] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchRoutines();
-  }, [selectedDay]);
+  }, [selectedDay, viewMode]);
 
   const fetchRoutines = async () => {
     try {
       setLoading(true);
       const res = await api.getRoutines({
-        day_of_week: selectedDay,
+        day_of_week: viewMode === 'daily' ? selectedDay : undefined,
         department_id: user?.department_id || 1,
         semester: user?.semester || 6,
       });
@@ -44,29 +49,45 @@ export const RoutineScreen = ({ onBack }) => {
             <Ionicons name="arrow-back" size={22} color={COLORS.primaryDark} />
           </TouchableOpacity>
         )}
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Class Routine & Timetable</Text>
           <Text style={styles.headerSub}>
             {user?.department_code || 'CSE'} • Semester {user?.semester || 6} • Sec {user?.section || '1'}
           </Text>
         </View>
+        <View style={{ flexDirection: 'row', backgroundColor: COLORS.background, borderRadius: 8, padding: 2, borderWidth: 1, borderColor: COLORS.border }}>
+          <TouchableOpacity
+            style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, backgroundColor: viewMode === 'daily' ? COLORS.primary : 'transparent' }}
+            onPress={() => setViewMode('daily')}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: viewMode === 'daily' ? '#FFFFFF' : COLORS.textSecondary }}>Daily</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, backgroundColor: viewMode === 'weekly' ? COLORS.primary : 'transparent' }}
+            onPress={() => setViewMode('weekly')}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: viewMode === 'weekly' ? '#FFFFFF' : COLORS.textSecondary }}>Weekly</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Day Tabs */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dayScroll} contentContainerStyle={styles.dayScrollContent}>
-        {DAYS.map((day) => {
-          const isSelected = selectedDay === day;
-          return (
-            <TouchableOpacity
-              key={day}
-              style={[styles.dayTab, isSelected && styles.activeDayTab]}
-              onPress={() => setSelectedDay(day)}
-            >
-              <Text style={[styles.dayText, isSelected && styles.activeDayText]}>{day}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      {/* Day Tabs (Daily mode) */}
+      {viewMode === 'daily' && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dayScroll} contentContainerStyle={styles.dayScrollContent}>
+          {DAYS.map((day) => {
+            const isSelected = selectedDay === day;
+            return (
+              <TouchableOpacity
+                key={day}
+                style={[styles.dayTab, isSelected && styles.activeDayTab]}
+                onPress={() => setSelectedDay(day)}
+              >
+                <Text style={[styles.dayText, isSelected && styles.activeDayText]}>{day}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
 
       {/* Routine Cards */}
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
@@ -83,7 +104,9 @@ export const RoutineScreen = ({ onBack }) => {
             <View key={r.routine_id} style={styles.card}>
               <View style={styles.timeBadge}>
                 <Ionicons name="time-outline" size={14} color={COLORS.primary} />
-                <Text style={styles.timeText}>{r.start_time} - {r.end_time}</Text>
+                <Text style={styles.timeText}>
+                  {viewMode === 'weekly' ? `${r.day_of_week} • ` : ''}{r.start_time} - {r.end_time}
+                </Text>
               </View>
 
               <View style={styles.cardMain}>

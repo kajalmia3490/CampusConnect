@@ -15,13 +15,13 @@ export const MOCK_USERS = {
     user_id: 4,
     university_id: '20244203028',
     full_name: 'Kajal Mia',
-    email: '20244203028@bubt.edu.bd',
+    email: 'kajal@bubt.edu.bd',
     role: 'STUDENT',
     department_id: 1,
     department_code: 'CSE',
-    department_name: 'Computer Science & Engineering',
-    semester: '7th Semester',
-    section: 'Section 02',
+    department_name: 'Computer Science and Engineering',
+    semester: 6,
+    section: '1',
     phone: '+8801700000004',
     is_active: true
   },
@@ -139,6 +139,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUser = (partialUser) => {
+    setUser((prev) => (prev ? { ...prev, ...partialUser } : partialUser));
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
@@ -154,6 +158,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         unreadNotifications,
         refreshUnread,
+        updateUser,
         login,
         register,
         logout,

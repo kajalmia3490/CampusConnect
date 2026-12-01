@@ -12,6 +12,7 @@ export const LostFoundScreen = ({ onBack }) => {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [filterType, setFilterType] = useState('All'); // 'All', 'Lost', 'Found'
+  const [filterCategory, setFilterCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -27,13 +28,14 @@ export const LostFoundScreen = ({ onBack }) => {
 
   useEffect(() => {
     fetchItems();
-  }, [filterType, search]);
+  }, [filterType, filterCategory, search]);
 
   const fetchItems = async () => {
     try {
       setLoading(true);
       const res = await api.getLostFound({
         type: filterType === 'All' ? undefined : filterType,
+        category: filterCategory === 'All' ? undefined : filterCategory,
         search: search.trim() || undefined,
       });
       if (res.success) {
@@ -128,6 +130,28 @@ export const LostFoundScreen = ({ onBack }) => {
         ))}
       </View>
 
+      {/* Category Filter Chips */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8, gap: 6 }}>
+        {['All', ...CATEGORIES].map((cat) => (
+          <TouchableOpacity
+            key={cat}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 14,
+              backgroundColor: filterCategory === cat ? COLORS.primary : COLORS.background,
+              borderWidth: 1,
+              borderColor: filterCategory === cat ? COLORS.primary : COLORS.border,
+            }}
+            onPress={() => setFilterCategory(cat)}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: filterCategory === cat ? '#FFFFFF' : COLORS.textSecondary }}>
+              {cat}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       {/* Search Input */}
       <View style={styles.searchContainer}>
         <Ionicons name="search-outline" size={18} color={COLORS.textMuted} />
@@ -185,7 +209,7 @@ export const LostFoundScreen = ({ onBack }) => {
                   Posted by {it.poster_name} on {new Date(it.item_date).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                 </Text>
 
-                {it.status === 'Active' && (
+                {it.status === 'Active' && (it.user_id === user?.user_id || user?.role === 'ADMIN' || user?.role === 'STAFF') && (
                   <TouchableOpacity style={styles.claimBtn} onPress={() => handleMarkClaimed(it)}>
                     <Text style={styles.claimBtnText}>Mark Resolved</Text>
                   </TouchableOpacity>

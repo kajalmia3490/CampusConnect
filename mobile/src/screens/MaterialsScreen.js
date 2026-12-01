@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, ActivityIndicator, Alert, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
 import { api } from '../services/api';
@@ -9,6 +9,7 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
   const { user } = useAuth();
   const [materials, setMaterials] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [filterCourseId, setFilterCourseId] = useState(preselectedCourseId || null);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -25,14 +26,14 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
   useEffect(() => {
     fetchMaterials();
     fetchCoursesList();
-  }, [search]);
+  }, [search, filterCourseId]);
 
   const fetchMaterials = async () => {
     try {
       setLoading(true);
       const res = await api.getMaterials({
         search: search.trim() || undefined,
-        course_id: preselectedCourseId || undefined,
+        course_id: filterCourseId || undefined,
       });
       if (res.success) {
         setMaterials(res.materials || []);
@@ -90,6 +91,17 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
     }
   };
 
+  const handleDeleteMaterial = async (materialId) => {
+    try {
+      const res = await api.deleteMaterial(materialId);
+      if (res.success) {
+        fetchMaterials();
+      }
+    } catch (e) {
+      Alert.alert('Delete Failed', e.message);
+    }
+  };
+
   const isTeacherOrAdmin = user?.role === 'TEACHER' || user?.role === 'ADMIN';
 
   return (
@@ -115,6 +127,27 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* Course Filter Chips */}
+      {courses.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8, gap: 6 }}>
+          <TouchableOpacity
+            style={[styles.courseChip, !filterCourseId && styles.activeCourseChip]}
+            onPress={() => setFilterCourseId(null)}
+          >
+            <Text style={[styles.courseChipText, !filterCourseId && styles.activeCourseChipText]}>All Courses</Text>
+          </TouchableOpacity>
+          {courses.map((c) => (
+            <TouchableOpacity
+              key={c.course_id}
+              style={[styles.courseChip, filterCourseId === c.course_id && styles.activeCourseChip]}
+              onPress={() => setFilterCourseId(c.course_id)}
+            >
+              <Text style={[styles.courseChipText, filterCourseId === c.course_id && styles.activeCourseChipText]}>{c.course_code}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
 
       {/* Search Input */}
       <View style={styles.searchContainer}>
@@ -166,13 +199,23 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
                 </View>
               </View>
 
-              <TouchableOpacity
-                style={styles.downloadBtn}
-                onPress={() => Alert.alert('Resource URL', m.file_url)}
-              >
-                <Ionicons name="download-outline" size={16} color={COLORS.primary} />
-                <Text style={styles.downloadText}>Access Material ({m.file_type || 'PDF'})</Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity
+                  style={[styles.downloadBtn, { flex: 1 }]}
+                  onPress={() => Linking.openURL(m.file_url).catch(() => Alert.alert('Resource URL', m.file_url))}
+                >
+                  <Ionicons name="download-outline" size={16} color={COLORS.primary} />
+                  <Text style={styles.downloadText}>Open / Download ({m.file_type || 'PDF'})</Text>
+                </TouchableOpacity>
+                {(user?.role === 'ADMIN' || (user?.role === 'TEACHER' && m.uploaded_by === user?.user_id)) && (
+                  <TouchableOpacity
+                    style={[styles.downloadBtn, { backgroundColor: '#FEE2E2', paddingHorizontal: 12 }]}
+                    onPress={() => handleDeleteMaterial(m.material_id)}
+                  >
+                    <Ionicons name="trash-outline" size={16} color={COLORS.danger} />
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
           ))
         )}

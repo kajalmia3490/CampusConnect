@@ -9,10 +9,18 @@ export const AdminScreen = ({ onBack }) => {
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [selectedTab, setSelectedTab] = useState('overview'); // 'overview', 'users', 'depts'
+  const [courses, setCourses] = useState([]);
+  const [selectedTab, setSelectedTab] = useState('overview'); // 'overview', 'users', 'depts', 'courses'
   const [userRoleFilter, setUserRoleFilter] = useState('All');
   const [searchUser, setSearchUser] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Create Course Modal
+  const [courseModalVisible, setCourseModalVisible] = useState(false);
+  const [courseCode, setCourseCode] = useState('');
+  const [courseTitle, setCourseTitle] = useState('');
+  const [courseCredits, setCourseCredits] = useState('3');
+  const [courseSem, setCourseSem] = useState('6');
 
   // Create User Modal
   const [userModalVisible, setUserModalVisible] = useState(false);
@@ -38,18 +46,20 @@ export const AdminScreen = ({ onBack }) => {
   const fetchAdminData = async () => {
     try {
       setLoading(true);
-      const [statsRes, usersRes, deptRes] = await Promise.all([
+      const [statsRes, usersRes, deptRes, coursesRes] = await Promise.all([
         api.getAdminStats(),
         api.getAdminUsers({
           role: userRoleFilter === 'All' ? undefined : userRoleFilter,
           search: searchUser.trim() || undefined,
         }),
         api.getDepartments(),
+        api.getCourses({ my_courses: 'false' }),
       ]);
 
       if (statsRes.success) setStats(statsRes.stats);
       if (usersRes.success) setUsers(usersRes.users || []);
       if (deptRes.success) setDepartments(deptRes.departments || []);
+      if (coursesRes.success) setCourses(coursesRes.courses || []);
     } catch (e) {
       console.error(e);
     } finally {
@@ -130,6 +140,36 @@ export const AdminScreen = ({ onBack }) => {
     }
   };
 
+  const handleCreateCourse = async () => {
+    if (!courseCode.trim() || !courseTitle.trim()) {
+      Alert.alert('Required', 'Course Code and Title are required.');
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      const teacher = users.find((u) => u.role === 'TEACHER');
+      const res = await api.createCourse({
+        course_code: courseCode.trim().toUpperCase(),
+        course_title: courseTitle.trim(),
+        credits: parseFloat(courseCredits) || 3.0,
+        department_id: newDeptId || 1,
+        semester: parseInt(courseSem, 10) || 6,
+        teacher_id: teacher ? teacher.user_id : null,
+      });
+      if (res.success) {
+        Alert.alert('Created', 'Course added successfully.');
+        setCourseModalVisible(false);
+        setCourseCode('');
+        setCourseTitle('');
+        fetchAdminData();
+      }
+    } catch (e) {
+      Alert.alert('Error', e.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -170,7 +210,13 @@ export const AdminScreen = ({ onBack }) => {
           style={[styles.tabBtn, selectedTab === 'depts' && styles.activeTabBtn]}
           onPress={() => setSelectedTab('depts')}
         >
-          <Text style={[styles.tabText, selectedTab === 'depts' && styles.activeTabText]}>Departments</Text>
+          <Text style={[styles.tabText, selectedTab === 'depts' && styles.activeTabText]}>Depts</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tabBtn, selectedTab === 'courses' && styles.activeTabBtn]}
+          onPress={() => setSelectedTab('courses')}
+        >
+          <Text style={[styles.tabText, selectedTab === 'courses' && styles.activeTabText]}>Courses</Text>
         </TouchableOpacity>
       </View>
 
@@ -221,9 +267,9 @@ export const AdminScreen = ({ onBack }) => {
                 <Ionicons name="business" size={24} color="#059669" />
                 <Text style={styles.actionCardText}>New Department</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.actionCard} onPress={() => setSelectedTab('users')}>
-                <Ionicons name="list" size={24} color="#7C3AED" />
-                <Text style={styles.actionCardText}>Manage Directory</Text>
+              <TouchableOpacity style={styles.actionCard} onPress={() => setCourseModalVisible(true)}>
+                <Ionicons name="book" size={24} color="#7C3AED" />
+                <Text style={styles.actionCardText}>New Course</Text>
               </TouchableOpacity>
             </View>
           </>
@@ -310,6 +356,29 @@ export const AdminScreen = ({ onBack }) => {
             ))}
           </>
         )}
+
+        {selectedTab === 'courses' && (
+          <>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <Text style={styles.sectionHeading}>Courses ({courses.length})</Text>
+              <TouchableOpacity style={styles.addBtn} onPress={() => setCourseModalVisible(true)}>
+                <Ionicons name="add" size={16} color="#FFFFFF" />
+                <Text style={styles.addBtnText}>Add Course</Text>
+              </TouchableOpacity>
+            </View>
+            {courses.map((c) => (
+              <View key={c.course_id} style={styles.userCard}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.primary }}>{c.course_code} • Sem {c.semester}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, marginTop: 2 }}>{c.course_title}</Text>
+                  <Text style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>
+                    {c.credits} Credits • {c.teacher_name || 'Unassigned'}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </>
+        )}
       </ScrollView>
 
       {/* User Create Modal */}
@@ -371,6 +440,34 @@ export const AdminScreen = ({ onBack }) => {
                 onChangeText={setNewPassword}
                 secureTextEntry
               />
+
+              <Text style={styles.inputLabel}>Department</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                {departments.map((d) => (
+                  <TouchableOpacity
+                    key={d.department_id}
+                    style={[styles.formChip, newDeptId === d.department_id && styles.activeFormChip]}
+                    onPress={() => setNewDeptId(d.department_id)}
+                  >
+                    <Text style={[styles.formChipText, newDeptId === d.department_id && styles.activeFormChipText]}>
+                      {d.department_code}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {newRole === 'STUDENT' && (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.inputLabel}>Semester</Text>
+                    <TextInput style={styles.formInput} value={newSem} onChangeText={setNewSem} keyboardType="numeric" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.inputLabel}>Section</Text>
+                    <TextInput style={styles.formInput} value={newSec} onChangeText={setNewSec} />
+                  </View>
+                </View>
+              )}
             </ScrollView>
 
             <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleCreateUser} disabled={isSubmitting}>
@@ -417,6 +514,56 @@ export const AdminScreen = ({ onBack }) => {
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <Text style={styles.modalSubmitText}>Create Department</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Course Create Modal */}
+      <Modal visible={courseModalVisible} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Add New Course</Text>
+              <TouchableOpacity onPress={() => setCourseModalVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.inputLabel}>Course Code</Text>
+            <TextInput
+              style={styles.formInput}
+              placeholder="e.g. CSE 401"
+              value={courseCode}
+              onChangeText={setCourseCode}
+              autoCapitalize="characters"
+            />
+
+            <Text style={styles.inputLabel}>Course Title</Text>
+            <TextInput
+              style={styles.formInput}
+              placeholder="e.g. Artificial Intelligence"
+              value={courseTitle}
+              onChangeText={setCourseTitle}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.inputLabel}>Credits</Text>
+                <TextInput style={styles.formInput} value={courseCredits} onChangeText={setCourseCredits} keyboardType="numeric" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.inputLabel}>Semester</Text>
+                <TextInput style={styles.formInput} value={courseSem} onChangeText={setCourseSem} keyboardType="numeric" />
+              </View>
+            </View>
+
+            <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleCreateCourse} disabled={isSubmitting}>
+              {isSubmitting ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.modalSubmitText}>Create Course</Text>
               )}
             </TouchableOpacity>
           </View>

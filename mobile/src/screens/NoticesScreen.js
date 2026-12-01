@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, ActivityIndicator, Alert, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
 import { api } from '../services/api';
@@ -7,11 +7,13 @@ import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/StatusBadge';
 
 const CATEGORIES = ['All', 'Academic', 'Exam', 'Holiday', 'General'];
+const PRIORITIES = ['All', 'Urgent', 'High', 'Normal', 'Low'];
 
 export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
   const { user } = useAuth();
   const [notices, setNotices] = useState([]);
   const [activeCat, setActiveCat] = useState('All');
+  const [activePriority, setActivePriority] = useState('All');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -24,17 +26,20 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
   const [newContent, setNewContent] = useState('');
   const [newCat, setNewCat] = useState('Academic');
   const [newPriority, setNewPriority] = useState('Normal');
+  const [newAttachmentUrl, setNewAttachmentUrl] = useState('');
+  const [newExpiresAt, setNewExpiresAt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     fetchNotices();
-  }, [activeCat, search]);
+  }, [activeCat, activePriority, search]);
 
   const fetchNotices = async () => {
     try {
       setLoading(true);
       const res = await api.getNotices({
         category: activeCat === 'All' ? undefined : activeCat,
+        priority: activePriority === 'All' ? undefined : activePriority,
         search: search.trim() || undefined,
       });
       if (res.success) {
@@ -61,6 +66,8 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
         category: newCat,
         priority: newPriority,
         department_id: user?.department_id || null,
+        attachment_url: newAttachmentUrl.trim() || null,
+        expires_at: newExpiresAt.trim() ? new Date(newExpiresAt.trim()).toISOString() : null,
       });
 
       if (res.success) {
@@ -68,12 +75,26 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
         setPublishModalVisible(false);
         setNewTitle('');
         setNewContent('');
+        setNewAttachmentUrl('');
+        setNewExpiresAt('');
         fetchNotices();
       }
     } catch (e) {
       Alert.alert('Error', e.message);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteNotice = async (noticeId) => {
+    try {
+      const res = await api.deleteNotice(noticeId);
+      if (res.success) {
+        setDetailNotice(null);
+        fetchNotices();
+      }
+    } catch (e) {
+      Alert.alert('Error', e.message);
     }
   };
 
@@ -112,6 +133,21 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
             onPress={() => setActiveCat(c)}
           >
             <Text style={[styles.catText, activeCat === c && styles.activeCatText]}>{c}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {/* Priority Pills */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll} contentContainerStyle={[styles.catScrollContent, { paddingTop: 0 }]}>
+        {PRIORITIES.map((p) => (
+          <TouchableOpacity
+            key={p}
+            style={[styles.catBtn, activePriority === p && { backgroundColor: '#1E293B', borderColor: '#1E293B' }]}
+            onPress={() => setActivePriority(p)}
+          >
+            <Text style={[styles.catText, activePriority === p && styles.activeCatText]}>
+              {p === 'All' ? 'All Priorities' : p}
+            </Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -213,6 +249,33 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
                     <Text style={styles.metaValue}>{detailNotice.department_name}</Text>
                   </>
                 )}
+
+                {detailNotice?.expires_at && (
+                  <>
+                    <Text style={[styles.metaLabel, { marginTop: 8 }]}>Valid Until:</Text>
+                    <Text style={styles.metaValue}>{new Date(detailNotice.expires_at).toLocaleDateString()}</Text>
+                  </>
+                )}
+
+                {detailNotice?.attachment_url && (
+                  <TouchableOpacity
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, backgroundColor: '#EFF6FF', padding: 10, borderRadius: 8 }}
+                    onPress={() => Linking.openURL(detailNotice.attachment_url).catch(() => Alert.alert('Attachment', detailNotice.attachment_url))}
+                  >
+                    <Ionicons name="attach-outline" size={18} color={COLORS.primary} />
+                    <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 13 }}>Open Attachment</Text>
+                  </TouchableOpacity>
+                )}
+
+                {user?.role === 'ADMIN' && detailNotice?.notice_id && (
+                  <TouchableOpacity
+                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, backgroundColor: '#FEE2E2', padding: 10, borderRadius: 8 }}
+                    onPress={() => handleDeleteNotice(detailNotice.notice_id)}
+                  >
+                    <Ionicons name="trash-outline" size={16} color={COLORS.danger} />
+                    <Text style={{ color: COLORS.danger, fontWeight: '700', fontSize: 13 }}>Delete Notice</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </ScrollView>
           </View>
@@ -267,11 +330,28 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
 
               <Text style={styles.inputLabel}>Notice Content & Instructions</Text>
               <TextInput
-                style={[styles.formInput, { height: 110 }]}
+                style={[styles.formInput, { height: 100 }]}
                 placeholder="Complete announcement text..."
                 value={newContent}
                 onChangeText={setNewContent}
                 multiline
+              />
+
+              <Text style={styles.inputLabel}>Attachment URL (Optional)</Text>
+              <TextInput
+                style={styles.formInput}
+                placeholder="https://...pdf or document link"
+                value={newAttachmentUrl}
+                onChangeText={setNewAttachmentUrl}
+                autoCapitalize="none"
+              />
+
+              <Text style={styles.inputLabel}>Expiration Date (Optional, YYYY-MM-DD)</Text>
+              <TextInput
+                style={styles.formInput}
+                placeholder="e.g. 2026-12-31"
+                value={newExpiresAt}
+                onChangeText={setNewExpiresAt}
               />
             </ScrollView>
 

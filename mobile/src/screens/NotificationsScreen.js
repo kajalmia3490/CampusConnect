@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
-export const NotificationsScreen = () => {
+export const NotificationsScreen = ({ onNavigateService }) => {
   const { refreshUnread } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [prefModalVisible, setPrefModalVisible] = useState(false);
+  const [prefs, setPrefs] = useState({
+    notices: true,
+    assignments: true,
+    complaints: true,
+    events: true,
+  });
 
   useEffect(() => {
     fetchNotifications();
@@ -48,6 +55,24 @@ export const NotificationsScreen = () => {
     }
   };
 
+  const handleNotificationPress = async (n) => {
+    if (!n.is_read) {
+      await handleMarkRead(n);
+    }
+    if (onNavigateService) {
+      const routeMap = {
+        Notice: 'notices',
+        Assignment: 'assignments',
+        Complaint: 'complaints',
+        Material: 'materials',
+        Event: 'events',
+      };
+      if (routeMap[n.type]) {
+        onNavigateService(routeMap[n.type]);
+      }
+    }
+  };
+
   const getTypeIcon = (type) => {
     switch (type) {
       case 'Notice':
@@ -71,11 +96,16 @@ export const NotificationsScreen = () => {
           <Text style={styles.headerSub}>Campus Alerts & System Updates</Text>
         </View>
 
-        {notifications.some(n => !n.is_read) && (
-          <TouchableOpacity style={styles.readAllBtn} onPress={handleMarkAllRead}>
-            <Text style={styles.readAllText}>Mark all read</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {notifications.some(n => !n.is_read) && (
+            <TouchableOpacity style={styles.readAllBtn} onPress={handleMarkAllRead}>
+              <Text style={styles.readAllText}>Mark all read</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity onPress={() => setPrefModalVisible(true)} style={{ padding: 6 }}>
+            <Ionicons name="options-outline" size={20} color={COLORS.primaryDark} />
           </TouchableOpacity>
-        )}
+        </View>
       </View>
 
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
@@ -95,7 +125,7 @@ export const NotificationsScreen = () => {
               <TouchableOpacity
                 key={n.notification_id}
                 style={[styles.card, !n.is_read && styles.unreadCard]}
-                onPress={() => !n.is_read && handleMarkRead(n)}
+                onPress={() => handleNotificationPress(n)}
                 activeOpacity={0.8}
               >
                 <View style={[styles.iconCircle, { backgroundColor: iconConfig.bg }]}>
@@ -117,6 +147,35 @@ export const NotificationsScreen = () => {
           })
         )}
       </ScrollView>
+
+      {/* Notification Preferences Modal */}
+      <Modal visible={prefModalVisible} animationType="slide" transparent>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: COLORS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: COLORS.primaryDark }}>Notification Preferences</Text>
+              <TouchableOpacity onPress={() => setPrefModalVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            {[
+              { key: 'notices', label: 'Official Campus Notices' },
+              { key: 'assignments', label: 'Assignments & Grading' },
+              { key: 'complaints', label: 'Complaint Status Updates' },
+              { key: 'events', label: 'Campus Events & Seminars' },
+            ].map((item) => (
+              <View key={item.key} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: COLORS.textPrimary }}>{item.label}</Text>
+                <Switch
+                  value={prefs[item.key]}
+                  onValueChange={(val) => setPrefs((p) => ({ ...p, [item.key]: val }))}
+                  trackColor={{ true: COLORS.primary, false: '#CBD5E1' }}
+                />
+              </View>
+            ))}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };

@@ -10,6 +10,8 @@ export const EventsScreen = ({ onBack }) => {
   const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [eventDetail, setEventDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   // Admin Add Event Modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -18,6 +20,7 @@ export const EventsScreen = ({ onBack }) => {
   const [org, setOrg] = useState('BUBT Student Affairs');
   const [venue, setVenue] = useState('International Conference Hall');
   const [capacity, setCapacity] = useState('200');
+  const [eventDateInput, setEventDateInput] = useState('2026-12-20 10:00');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -66,13 +69,16 @@ export const EventsScreen = ({ onBack }) => {
 
     try {
       setIsSubmitting(true);
+      const parsedDate = eventDateInput && !Number.isNaN(new Date(eventDateInput).getTime())
+        ? new Date(eventDateInput).toISOString()
+        : new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString();
       const res = await api.createEvent({
         title,
         description: desc,
         organizer: org,
         venue,
-        capacity: parseInt(capacity) || 100,
-        event_date: new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString(),
+        capacity: parseInt(capacity, 10) || 100,
+        event_date: parsedDate,
       });
 
       if (res.success) {
@@ -88,7 +94,22 @@ export const EventsScreen = ({ onBack }) => {
     }
   };
 
-  const isAdmin = user?.role === 'ADMIN';
+  const handleOpenDetail = async (ev) => {
+    try {
+      setDetailLoading(true);
+      setEventDetail({ ...ev, attendees: [] });
+      const res = await api.getEventById(ev.event_id);
+      if (res.success && res.event) {
+        setEventDetail(res.event);
+      }
+    } catch (e) {
+      // keep summary detail
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'TEACHER';
 
   return (
     <View style={styles.container}>
@@ -131,7 +152,7 @@ export const EventsScreen = ({ onBack }) => {
 
             return (
               <View key={ev.event_id} style={styles.card}>
-                <View style={styles.cardHeader}>
+                <TouchableOpacity style={styles.cardHeader} onPress={() => handleOpenDetail(ev)} activeOpacity={0.8}>
                   <View style={styles.dateBadge}>
                     <Text style={styles.dateDay}>
                       {new Date(ev.event_date).toLocaleDateString([], { day: '2-digit' })}
@@ -143,9 +164,11 @@ export const EventsScreen = ({ onBack }) => {
 
                   <View style={styles.headerInfo}>
                     <Text style={styles.eventTitle}>{ev.title}</Text>
-                    <Text style={styles.organizerText}>Organized by {ev.organizer}</Text>
+                    <Text style={styles.organizerText}>
+                      {ev.organizer} • {new Date(ev.event_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
                   </View>
-                </View>
+                </TouchableOpacity>
 
                 <Text style={styles.descText}>{ev.description}</Text>
 
@@ -191,6 +214,48 @@ export const EventsScreen = ({ onBack }) => {
         )}
       </ScrollView>
 
+      {/* Event Detail & Attendees Modal */}
+      <Modal visible={Boolean(eventDetail)} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { maxHeight: '80%' }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle} numberOfLines={2}>{eventDetail?.title}</Text>
+              <TouchableOpacity onPress={() => setEventDetail(null)}>
+                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            {detailLoading ? (
+              <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 24 }} />
+            ) : (
+              <ScrollView>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.primary, marginBottom: 4 }}>
+                  {eventDetail?.organizer} • {eventDetail && new Date(eventDetail.event_date).toLocaleString()}
+                </Text>
+                <Text style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 10 }}>
+                  Venue: {eventDetail?.venue}
+                </Text>
+                <Text style={{ fontSize: 13, color: COLORS.textPrimary, lineHeight: 19, marginBottom: 14 }}>
+                  {eventDetail?.description}
+                </Text>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: COLORS.primaryDark, marginBottom: 6 }}>
+                  Registered Attendees ({eventDetail?.attendees?.length || eventDetail?.registered_count || 0} / {eventDetail?.capacity})
+                </Text>
+                {eventDetail?.attendees && eventDetail.attendees.length > 0 ? (
+                  eventDetail.attendees.map((att, idx) => (
+                    <View key={att.user_id || idx} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.textPrimary }}>{att.full_name} ({att.university_id})</Text>
+                      <Text style={{ fontSize: 11, color: COLORS.textMuted }}>{att.role} • {att.email}</Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text style={{ fontSize: 12, color: COLORS.textMuted }}>No attendees registered yet.</Text>
+                )}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
+
       {/* Admin Add Event Modal */}
       <Modal visible={modalVisible} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
@@ -234,6 +299,14 @@ export const EventsScreen = ({ onBack }) => {
                 value={desc}
                 onChangeText={setDesc}
                 multiline
+              />
+
+              <Text style={styles.inputLabel}>Event Date & Time (YYYY-MM-DD HH:MM)</Text>
+              <TextInput
+                style={styles.formInput}
+                placeholder="e.g. 2026-12-20 10:00"
+                value={eventDateInput}
+                onChangeText={setEventDateInput}
               />
 
               <Text style={styles.inputLabel}>Max Attendee Capacity</Text>

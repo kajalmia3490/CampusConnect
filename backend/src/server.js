@@ -18,6 +18,8 @@ const lostFoundRoutes = require('./routes/lostFoundRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const userRoutes = require('./routes/userRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const uploadRoutes = require('./routes/uploadRoutes');
+const { uploadsDir } = require('./middleware/upload');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -58,6 +60,8 @@ app.use('/api/lostfound', lostFoundRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/uploads', uploadRoutes);
+app.use('/uploads', express.static(uploadsDir));
 
 // Serve React Native Web frontend if built
 const path = require('path');
