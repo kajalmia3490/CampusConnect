@@ -145,8 +145,8 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
                 onPress={() => onNavigateService(item.id)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.quickIconBox, { backgroundColor: item.bg }]}>
-                  <Ionicons name={item.icon} size={20} color={item.color} />
+                <View style={styles.quickIconBox}>
+                  <Ionicons name={item.icon} size={22} color={item.color} />
                 </View>
                 <Text style={styles.quickLabel} numberOfLines={1}>{item.title}</Text>
               </TouchableOpacity>
@@ -393,16 +393,14 @@ const styles = StyleSheet.create({
     borderRadius: 0,
     padding: 12,
     marginBottom: 0,
-    borderLeftWidth: 3,
-    borderLeftColor: COLORS.primary,
     borderWidth: 1,
     borderColor: '#ECEFF4',
     gap: 12,
   },
   timeBadge: {
-    backgroundColor: '#EFF6FF',
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    backgroundColor: 'transparent',
+    paddingVertical: 4,
+    paddingHorizontal: 6,
     borderRadius: 0,
     alignItems: 'center',
     minWidth: 74,
