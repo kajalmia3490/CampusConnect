@@ -35,8 +35,6 @@ export const AuthScreen = () => {
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regDeptId, setRegDeptId] = useState(1);
-  const [regSemester, setRegSemester] = useState('6');
-  const [regSection, setRegSection] = useState('1');
 
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,8 +74,6 @@ export const AuthScreen = () => {
       email: regEmail.trim(),
       password: regPassword,
       department_id: regDeptId,
-      semester: parseInt(regSemester, 10) || 1,
-      section: regSection.trim() || '1',
     });
     setIsSubmitting(false);
     if (!res.success) {
@@ -91,7 +87,7 @@ export const AuthScreen = () => {
         {/* Top Brand Header */}
         <View style={styles.brandHeader}>
           <View style={styles.logoBox}>
-            <Ionicons name="school" size={28} color="#FFFFFF" />
+            <Ionicons name="school" size={34} color="#FFFFFF" />
           </View>
           <Text style={styles.brandTitle}>CampusConnect</Text>
           <Text style={styles.brandSub}>Bangladesh University of Business & Technology</Text>
@@ -293,34 +289,6 @@ export const AuthScreen = () => {
                 ))}
               </View>
 
-              <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.inputLabel}>Semester</Text>
-                  <View style={styles.inputRow}>
-                    <TextInput
-                      style={[styles.textInput, { paddingLeft: 12 }]}
-                      placeholder="6"
-                      placeholderTextColor={COLORS.textMuted}
-                      value={regSemester}
-                      onChangeText={setRegSemester}
-                      keyboardType="numeric"
-                    />
-                  </View>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.inputLabel}>Section</Text>
-                  <View style={styles.inputRow}>
-                    <TextInput
-                      style={[styles.textInput, { paddingLeft: 12 }]}
-                      placeholder="1"
-                      placeholderTextColor={COLORS.textMuted}
-                      value={regSection}
-                      onChangeText={setRegSection}
-                    />
-                  </View>
-                </View>
-              </View>
-
               <TouchableOpacity
                 style={styles.submitBtn}
                 onPress={handleRegister}
@@ -367,14 +335,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoBox: {
-    width: 52,
-    height: 52,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.35)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   brandTitle: {
     fontSize: 22,
