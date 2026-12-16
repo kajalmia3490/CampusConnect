@@ -131,6 +131,13 @@ export default function App() {
             width: 0 !important;
             height: 0 !important;
           }
+          input, textarea {
+            color: #000000 !important;
+          }
+          input::placeholder, textarea::placeholder {
+            color: #B0B7C3 !important;
+            opacity: 1 !important;
+          }
         `;
     }
   }, []);

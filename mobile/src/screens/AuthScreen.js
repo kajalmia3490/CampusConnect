@@ -140,7 +140,7 @@ export const AuthScreen = () => {
                   <TextInput
                     style={styles.textInput}
                     placeholder="20244203028, T-1001, ADMIN-001"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor="#B0B7C3"
                     value={userId}
                     onChangeText={setUserId}
                     autoCapitalize="none"
@@ -157,7 +157,7 @@ export const AuthScreen = () => {
                   <TextInput
                     style={styles.textInput}
                     placeholder="Enter your password"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor="#B0B7C3"
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
@@ -223,7 +223,7 @@ export const AuthScreen = () => {
                   <TextInput
                     style={styles.textInput}
                     placeholder="20244203099"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor="#B0B7C3"
                     value={regUid}
                     onChangeText={setRegUid}
                     autoCapitalize="characters"
@@ -238,7 +238,7 @@ export const AuthScreen = () => {
                   <TextInput
                     style={styles.textInput}
                     placeholder="Enter full name"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor="#B0B7C3"
                     value={regName}
                     onChangeText={setRegName}
                   />
@@ -252,7 +252,7 @@ export const AuthScreen = () => {
                   <TextInput
                     style={styles.textInput}
                     placeholder="student@bubt.edu.bd"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor="#B0B7C3"
                     value={regEmail}
                     onChangeText={setRegEmail}
                     keyboardType="email-address"
@@ -268,7 +268,7 @@ export const AuthScreen = () => {
                   <TextInput
                     style={styles.textInput}
                     placeholder="Minimum 6 characters"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor="#B0B7C3"
                     value={regPassword}
                     onChangeText={setRegPassword}
                     secureTextEntry
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     fontSize: 14,
-    color: COLORS.textPrimary,
+    color: '#000000',
     paddingRight: 10,
   },
   eyeBtn: {
