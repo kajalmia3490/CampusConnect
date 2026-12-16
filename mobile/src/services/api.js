@@ -25,14 +25,12 @@ export const getBaseUrl = () => {
   }
   if (typeof window !== 'undefined' && window.location && window.location.hostname) {
     const host = window.location.hostname;
-    // If running on a public cloud domain (Vercel, Netlify, Render, etc.)
     if (host !== 'localhost' && host !== '127.0.0.1' && !host.startsWith('192.168.')) {
       return `https://${host}/api`;
     }
     return `http://${host}:5000/api`;
   }
-  // Physical smartphone via Expo Go or native app on local Wi-Fi:
-  return 'http://192.168.10.248:5000/api';
+  return 'https://campusconnect-mobile-kajalmia3490s-projects.vercel.app/api';
 };
 
 export const API_BASE_URL = getBaseUrl();
