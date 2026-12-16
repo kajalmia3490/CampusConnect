@@ -22,12 +22,13 @@ function translateSql(rawSql, inputs) {
     sql = sql.replace(/^SELECT\s+TOP\s+(\d+)\s+/i, 'SELECT ');
   }
 
-  // 3. OUTPUT INSERTED.col / OUTPUT INSERTED.* -> RETURNING col / * (at end of statement)
+  // 3. OUTPUT INSERTED.col1, INSERTED.col2 / OUTPUT INSERTED.* -> RETURNING col1, col2 / * (at end of statement)
   let returningClause = '';
-  const outputMatch = sql.match(/\bOUTPUT\s+INSERTED\.(\*|[a-zA-Z0-9_,\s]+?)(?=\s+(?:VALUES|WHERE|SELECT)\b|\s*;?\s*$)/i);
-  if (outputMatch) {
-    returningClause = ` RETURNING ${outputMatch[1].trim()}`;
-    sql = sql.replace(/\bOUTPUT\s+INSERTED\.(\*|[a-zA-Z0-9_,\s]+?)(?=\s+(?:VALUES|WHERE|SELECT)\b|\s*;?\s*$)/i, '');
+  const outputMatch = sql.match(/\bOUTPUT\s+([\s\S]+?)(?=\s+(?:VALUES|WHERE|SELECT)\b|\s*;?\s*$)/i);
+  if (outputMatch && /\bINSERTED\./i.test(outputMatch[1])) {
+    const cleanedCols = outputMatch[1].replace(/\bINSERTED\./gi, '').trim();
+    returningClause = ` RETURNING ${cleanedCols}`;
+    sql = sql.replace(/\bOUTPUT\s+[\s\S]+?(?=\s+(?:VALUES|WHERE|SELECT)\b|\s*;?\s*$)/i, '');
   }
 
   // 4. Case-insensitive LIKE -> ILIKE in PostgreSQL
