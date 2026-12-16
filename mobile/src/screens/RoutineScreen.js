@@ -96,7 +96,9 @@ export const RoutineScreen = ({ onBack }) => {
         ) : routines.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Ionicons name="calendar-clear-outline" size={48} color={COLORS.textMuted} />
-            <Text style={styles.emptyTitle}>No classes scheduled for {selectedDay}</Text>
+            <Text style={styles.emptyTitle}>
+              {viewMode === 'weekly' ? 'No classes scheduled this week' : `No classes scheduled for ${selectedDay}`}
+            </Text>
             <Text style={styles.emptySub}>Check another day or contact department office for schedule updates.</Text>
           </View>
         ) : (

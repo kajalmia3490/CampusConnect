@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, SafeAreaView, StatusBar, Platform } from 'react-native';
+import { StyleSheet, View, StatusBar, Platform } from 'react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { COLORS, SHADOWS } from './src/theme/theme';
 
@@ -92,7 +92,7 @@ function MainApp() {
         <BottomNav
           activeTab={activeTab}
           onTabSelect={(tab) => {
-            if (tab === 'services' && activeTab !== 'services') {
+            if (tab === 'services') {
               setTargetService(null);
             }
             setActiveTab(tab);

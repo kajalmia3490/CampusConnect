@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SHADOWS } from '../theme/theme';
+import { COLORS } from '../theme/theme';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -110,14 +110,24 @@ export const NotificationsScreen = ({ onNavigateService }) => {
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
         {loading ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
-        ) : notifications.length === 0 ? (
+        ) : notifications.filter((n) => {
+          const map = { Notice: 'notices', Assignment: 'assignments', Complaint: 'complaints', Event: 'events' };
+          const key = map[n.type];
+          return !key || prefs[key];
+        }).length === 0 ? (
           <View style={styles.emptyContainer}>
             <Ionicons name="notifications-off-outline" size={48} color={COLORS.textMuted} />
             <Text style={styles.emptyTitle}>You're all caught up!</Text>
-            <Text style={styles.emptySub}>No new notifications at this time.</Text>
+            <Text style={styles.emptySub}>No matching notifications at this time.</Text>
           </View>
         ) : (
-          notifications.map((n) => {
+          notifications
+            .filter((n) => {
+              const map = { Notice: 'notices', Assignment: 'assignments', Complaint: 'complaints', Event: 'events' };
+              const key = map[n.type];
+              return !key || prefs[key];
+            })
+            .map((n) => {
             const iconConfig = getTypeIcon(n.type);
 
             return (

@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
-import { useAuth, DEMO_ACCOUNTS } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { api, getBaseUrl, setCustomApiUrl } from '../services/api';
 import { StatusBadge } from '../components/StatusBadge';
 
 export const ProfileScreen = () => {
-  const { user, logout, quickLogin, updateUser } = useAuth();
+  const { user, logout, updateUser } = useAuth();
 
   // Edit Profile Modal
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -338,9 +338,9 @@ export const ProfileScreen = () => {
             <View style={{ flexDirection: 'row', gap: 8, marginVertical: 8 }}>
               <TouchableOpacity
                 style={{ flex: 1, backgroundColor: '#EFF6FF', padding: 8, borderRadius: 6, alignItems: 'center' }}
-                onPress={() => setApiUrlInput('https://bright-toys-glow.loca.lt/api')}
+                onPress={() => setApiUrlInput('https://campus-connect-kajalmia3490s-projects.vercel.app/api')}
               >
-                <Text style={{ fontSize: 11, color: COLORS.primary, fontWeight: '600' }}>Use Live Tunnel</Text>
+                <Text style={{ fontSize: 11, color: COLORS.primary, fontWeight: '600' }}>Vercel Cloud</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={{ flex: 1, backgroundColor: '#F3F4F6', padding: 8, borderRadius: 6, alignItems: 'center' }}

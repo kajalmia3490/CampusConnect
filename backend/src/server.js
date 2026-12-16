@@ -76,7 +76,7 @@ if (fs.existsSync(distPath)) {
   });
 } else {
   app.get('/', (req, res) => {
-    res.send('CampusConnect Backend API (Node.js + MS SQL Server) is running.');
+    res.send('CampusConnect Backend API is running.');
   });
 }
 

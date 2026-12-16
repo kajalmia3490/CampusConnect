@@ -1,5 +1,25 @@
 const { getPool, sql } = require('../config/db');
 
+const DAY_ORDER = { Sunday: 1, Monday: 2, Tuesday: 3, Wednesday: 4, Thursday: 5, Friday: 6, Saturday: 7 };
+
+function toMinutes(timeStr) {
+  const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!m) return 0;
+  let h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  const mer = (m[3] || '').toUpperCase();
+  if (mer === 'PM' && h < 12) h += 12;
+  if (mer === 'AM' && h === 12) h = 0;
+  return h * 60 + min;
+}
+
+function sortRoutines(list) {
+  return [...list].sort((a, b) => {
+    const dDiff = (DAY_ORDER[a.day_of_week] || 9) - (DAY_ORDER[b.day_of_week] || 9);
+    return dDiff !== 0 ? dDiff : toMinutes(a.start_time) - toMinutes(b.start_time);
+  });
+}
+
 exports.getRoutines = async (req, res) => {
   const { day_of_week, department_id, semester, section, teacher_id } = req.query;
 
@@ -56,7 +76,8 @@ exports.getRoutines = async (req, res) => {
       END, r.start_time ASC`;
 
     const result = await request.query(query);
-    return res.json({ success: true, count: result.recordset.length, routines: result.recordset });
+    const sorted = sortRoutines(result.recordset);
+    return res.json({ success: true, count: sorted.length, routines: sorted });
   } catch (err) {
     console.error('getRoutines error:', err);
     return res.status(500).json({ success: false, message: 'Failed to retrieve routines.', error: err.message });
@@ -104,7 +125,8 @@ exports.getTodayRoutines = async (req, res) => {
     query += ` ORDER BY r.start_time ASC`;
 
     const result = await request.query(query);
-    return res.json({ success: true, today: todayName, routines: result.recordset });
+    const sorted = sortRoutines(result.recordset);
+    return res.json({ success: true, day: todayName, today: todayName, count: sorted.length, routines: sorted });
   } catch (err) {
     console.error('getTodayRoutines error:', err);
     return res.status(500).json({ success: false, message: 'Failed to fetch today\'s routine.', error: err.message });

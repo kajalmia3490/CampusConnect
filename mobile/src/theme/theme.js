@@ -1,10 +1,3 @@
-import { Platform } from 'react-native';
-
-export const FONT_FAMILY =
-  Platform.OS === 'web'
-    ? "'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif"
-    : 'Trebuchet MS';
-
 export const COLORS = {
   // Primary BUBT Brand & Surfaces
   primary: '#1D3BB9',         // Royal blue (buttons, active tabs, badges)

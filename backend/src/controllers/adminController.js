@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
+const { isValidEmail, isValidPassword, isValidEnum, isPositiveInt } = require('../middleware/validate');
 
 exports.getStats = async (req, res) => {
   try {
@@ -71,13 +72,25 @@ exports.createUser = async (req, res) => {
   if (!university_id || !full_name || !email || !password || !role) {
     return res.status(400).json({ success: false, message: 'Required fields: university_id, full_name, email, password, role.' });
   }
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ success: false, message: 'Invalid email address.' });
+  }
+  if (!isValidPassword(password)) {
+    return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
+  }
+  const cleanRole = String(role).trim().toUpperCase();
+  if (!isValidEnum(cleanRole, ['STUDENT', 'TEACHER', 'STAFF', 'ADMIN'])) {
+    return res.status(400).json({ success: false, message: 'Invalid role.' });
+  }
 
   try {
     const pool = await getPool();
+    const cleanUid = String(university_id).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
     const existing = await pool.request()
-      .input('uid', sql.VarChar, university_id.trim())
-      .input('email', sql.VarChar, email.trim())
-      .query('SELECT user_id FROM Users WHERE university_id = @uid OR email = @email');
+      .input('uid', sql.VarChar, cleanUid)
+      .input('email', sql.VarChar, cleanEmail)
+      .query('SELECT user_id FROM Users WHERE LOWER(university_id) = LOWER(@uid) OR LOWER(email) = LOWER(@email)');
 
     if (existing.recordset.length > 0) {
       return res.status(409).json({ success: false, message: 'User with this ID or Email already exists.' });
@@ -85,15 +98,15 @@ exports.createUser = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const result = await pool.request()
-      .input('uid', sql.VarChar, university_id.trim())
-      .input('name', sql.NVarChar, full_name.trim())
-      .input('email', sql.VarChar, email.trim().toLowerCase())
+      .input('uid', sql.VarChar, cleanUid)
+      .input('name', sql.NVarChar, String(full_name).trim())
+      .input('email', sql.VarChar, cleanEmail)
       .input('pwd', sql.VarChar, hashedPassword)
-      .input('role', sql.VarChar, role.toUpperCase())
-      .input('deptId', sql.Int, department_id || null)
-      .input('sem', sql.Int, semester || null)
-      .input('sec', sql.VarChar, section || null)
-      .input('phone', sql.VarChar, phone || null)
+      .input('role', sql.VarChar, cleanRole)
+      .input('deptId', sql.Int, isPositiveInt(department_id) ? parseInt(department_id, 10) : null)
+      .input('sem', sql.Int, isPositiveInt(semester) ? parseInt(semester, 10) : null)
+      .input('sec', sql.VarChar, section ? String(section).trim() : null)
+      .input('phone', sql.VarChar, phone ? String(phone).trim() : null)
       .query(`
         INSERT INTO Users (university_id, full_name, email, password_hash, role, department_id, semester, section, phone)
         OUTPUT INSERTED.user_id, INSERTED.university_id, INSERTED.full_name, INSERTED.email, INSERTED.role
@@ -109,6 +122,12 @@ exports.createUser = async (req, res) => {
 
 exports.toggleUserStatus = async (req, res) => {
   const { id } = req.params;
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid user ID.' });
+  }
+  if (parseInt(id, 10) === req.user.user_id) {
+    return res.status(400).json({ success: false, message: 'You cannot deactivate your own administrator account.' });
+  }
   try {
     const pool = await getPool();
     const result = await pool.request()

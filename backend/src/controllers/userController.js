@@ -1,18 +1,27 @@
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
+const { isValidPassword, isPositiveInt } = require('../middleware/validate');
 
 exports.updateProfile = async (req, res) => {
   const { phone, avatar_url, full_name, semester, section } = req.body;
+
+  let nextSemester = req.user.semester;
+  if (semester !== undefined && semester !== null && semester !== '') {
+    if (!isPositiveInt(semester) || Number(semester) > 12) {
+      return res.status(400).json({ success: false, message: 'Semester must be an integer between 1 and 12.' });
+    }
+    nextSemester = parseInt(semester, 10);
+  }
 
   try {
     const pool = await getPool();
     const result = await pool.request()
       .input('uid', sql.Int, req.user.user_id)
-      .input('name', sql.NVarChar, full_name || req.user.full_name)
-      .input('phone', sql.VarChar, phone !== undefined ? phone : req.user.phone)
+      .input('name', sql.NVarChar, full_name ? String(full_name).trim() : req.user.full_name)
+      .input('phone', sql.VarChar, phone !== undefined ? String(phone).trim() : req.user.phone)
       .input('avatar', sql.NVarChar, avatar_url !== undefined ? avatar_url : req.user.avatar_url)
-      .input('sem', sql.Int, semester !== undefined ? parseInt(semester, 10) : req.user.semester)
-      .input('sec', sql.VarChar, section !== undefined ? String(section) : req.user.section)
+      .input('sem', sql.Int, nextSemester)
+      .input('sec', sql.VarChar, section !== undefined ? String(section).trim() : req.user.section)
       .query(`
         UPDATE Users
         SET full_name = @name, phone = @phone, avatar_url = @avatar, semester = @sem, section = @sec
@@ -34,12 +43,19 @@ exports.changePassword = async (req, res) => {
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ success: false, message: 'Current password and new password are required.' });
   }
+  if (!isValidPassword(newPassword)) {
+    return res.status(400).json({ success: false, message: 'New password must be at least 6 characters long.' });
+  }
 
   try {
     const pool = await getPool();
     const userRes = await pool.request()
       .input('uid', sql.Int, req.user.user_id)
       .query('SELECT password_hash FROM Users WHERE user_id = @uid');
+
+    if (userRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
 
     const isMatch = await bcrypt.compare(currentPassword, userRes.recordset[0].password_hash);
     if (!isMatch) {

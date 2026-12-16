@@ -100,22 +100,29 @@ export const AssignmentsScreen = ({ onBack }) => {
   };
 
   const handleCreateAssignment = async () => {
-    if (!newTitle || !newDesc || !selectedCourseId) {
+    if (!newTitle.trim() || !newDesc.trim() || !selectedCourseId) {
       Alert.alert('Required Fields', 'Course, Title, and Description are required.');
+      return;
+    }
+    const parsedMarks = parseInt(newMarks, 10);
+    if (!Number.isFinite(parsedMarks) || parsedMarks <= 0 || parsedMarks > 1000) {
+      Alert.alert('Invalid Marks', 'Total marks must be a positive number (1–1000).');
+      return;
+    }
+    const parsedDate = newDueDate.trim() ? new Date(newDueDate.trim()) : null;
+    if (parsedDate && Number.isNaN(parsedDate.getTime())) {
+      Alert.alert('Invalid Date', 'Please enter a valid due date (YYYY-MM-DD).');
       return;
     }
 
     try {
       setIsSubmitting(true);
-      const parsedDue = newDueDate && !Number.isNaN(new Date(newDueDate).getTime())
-        ? new Date(newDueDate).toISOString()
-        : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
       const res = await api.createAssignment({
         course_id: selectedCourseId,
-        title: newTitle,
-        description: newDesc,
-        due_date: parsedDue,
-        total_marks: parseInt(newMarks, 10) || 20,
+        title: newTitle.trim(),
+        description: newDesc.trim(),
+        due_date: parsedDate ? parsedDate.toISOString() : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+        total_marks: parsedMarks,
       });
 
       if (res.success) {
@@ -147,16 +154,18 @@ export const AssignmentsScreen = ({ onBack }) => {
   };
 
   const handleGrade = async () => {
-    if (!gradingSubmission || marksGiven === '') {
-      Alert.alert('Required', 'Please enter marks.');
+    const parsedMarks = parseFloat(marksGiven);
+    const maxMarks = assignmentDetails?.total_marks ?? 100;
+    if (!gradingSubmission || marksGiven.trim() === '' || !Number.isFinite(parsedMarks) || parsedMarks < 0 || parsedMarks > maxMarks) {
+      Alert.alert('Invalid Marks', `Please enter a valid score between 0 and ${maxMarks}.`);
       return;
     }
 
     try {
       setIsSubmitting(true);
       const res = await api.gradeSubmission(gradingSubmission.submission_id, {
-        marks_obtained: parseFloat(marksGiven),
-        feedback: teacherFeedback,
+        marks_obtained: parsedMarks,
+        feedback: teacherFeedback.trim(),
       });
 
       if (res.success) {

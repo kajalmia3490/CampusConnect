@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useContext, useCallback } from 'react';
 import { api, setAuthToken } from '../services/api';
 
 const AuthContext = createContext();
@@ -69,7 +69,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
-  const refreshUnread = async () => {
+  const refreshUnread = useCallback(async () => {
     try {
       if (token && token !== 'demo_token') {
         const notifRes = await api.getNotifications();
@@ -77,10 +77,10 @@ export const AuthProvider = ({ children }) => {
           setUnreadNotifications(notifRes.unread_count || 0);
         }
       }
-    } catch (e) {
-      // Ignore background error
+    } catch {
+      // ignore background polling errors
     }
-  };
+  }, [token]);
 
   const login = async (identifier, password) => {
     try {
@@ -90,23 +90,28 @@ export const AuthProvider = ({ children }) => {
         setToken(res.token);
         setUser(res.user);
         setAuthToken(res.token);
-        // Refresh unread
         try {
           const notifRes = await api.getNotifications();
           if (notifRes.success) {
             setUnreadNotifications(notifRes.unread_count || 0);
           }
-        } catch {}
+        } catch {
+          // non-fatal
+        }
         return { success: true };
       }
-      return { success: false, message: res.message || 'Login failed' };
+      return { success: false, message: res.message || 'Invalid User ID or Password.' };
     } catch (err) {
-      console.warn('Backend login unavailable, activating demo mode for:', identifier);
-      const mockUser = MOCK_USERS[identifier] || MOCK_USERS['20244203028'];
-      setUser(mockUser);
-      setToken('demo_token');
-      setAuthToken('demo_token');
-      return { success: true, offline: true };
+      // Only fall back to offline demo mode if the backend server is genuinely unreachable
+      const isNetworkErr = err instanceof TypeError || /network|failed to fetch|could not connect/i.test(err.message || '');
+      if (isNetworkErr && MOCK_USERS[identifier] && password === 'Password123!') {
+        const mockUser = MOCK_USERS[identifier];
+        setUser(mockUser);
+        setToken('demo_token');
+        setAuthToken('demo_token');
+        return { success: true, offline: true };
+      }
+      return { success: false, message: err.message || 'Invalid User ID or Password.' };
     } finally {
       setLoading(false);
     }

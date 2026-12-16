@@ -65,20 +65,21 @@ exports.uploadMaterial = async (req, res) => {
         VALUES (@cid, @title, @desc, @topic, @file, @type, @uploader);
       `);
 
-    // Notify enrolled students
     const courseRes = await pool.request().input('cid', sql.Int, course_id).query('SELECT course_code, course_title FROM Courses WHERE course_id = @cid');
     const course = courseRes.recordset[0];
 
-    await pool.request()
-      .input('title', sql.NVarChar, `New Material: ${title}`)
-      .input('msg', sql.NVarChar, `Learning resource uploaded for ${course.course_code} (${course.course_title}).`)
-      .input('cid', sql.Int, course_id)
-      .query(`
-        INSERT INTO Notifications (user_id, title, message, type, reference_id)
-        SELECT student_id, @title, @msg, 'Material', @cid
-        FROM CourseEnrollments
-        WHERE course_id = @cid
-      `);
+    if (course) {
+      await pool.request()
+        .input('title', sql.NVarChar, `New Material: ${title}`)
+        .input('msg', sql.NVarChar, `Learning resource uploaded for ${course.course_code} (${course.course_title}).`)
+        .input('cid', sql.Int, course_id)
+        .query(`
+          INSERT INTO Notifications (user_id, title, message, type, reference_id)
+          SELECT student_id, @title, @msg, 'Material', @cid
+          FROM CourseEnrollments
+          WHERE course_id = @cid
+        `);
+    }
 
     return res.status(201).json({ success: true, message: 'Learning material added successfully.', material: result.recordset[0] });
   } catch (err) {

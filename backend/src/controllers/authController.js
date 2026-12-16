@@ -14,12 +14,12 @@ exports.login = async (req, res) => {
   try {
     const pool = await getPool();
     const result = await pool.request()
-      .input('id', sql.VarChar, identifier.trim())
+      .input('id', sql.VarChar, String(identifier).trim())
       .query(`
         SELECT u.*, d.department_code, d.department_name
         FROM Users u
         LEFT JOIN Departments d ON u.department_id = d.department_id
-        WHERE (u.email = @id OR u.university_id = @id)
+        WHERE (LOWER(u.email) = LOWER(@id) OR LOWER(u.university_id) = LOWER(@id))
       `);
 
     if (result.recordset.length === 0) {
@@ -78,28 +78,33 @@ exports.register = async (req, res) => {
   try {
     const pool = await getPool();
 
-    // Check existing
+    const cleanUid = String(university_id).trim();
+    const cleanName = String(full_name).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
+
     const existing = await pool.request()
-      .input('uid', sql.VarChar, university_id.trim())
-      .input('email', sql.VarChar, email.trim())
-      .query('SELECT user_id FROM Users WHERE university_id = @uid OR email = @email');
+      .input('uid', sql.VarChar, cleanUid)
+      .input('email', sql.VarChar, cleanEmail)
+      .query('SELECT user_id FROM Users WHERE LOWER(university_id) = LOWER(@uid) OR LOWER(email) = LOWER(@email)');
 
     if (existing.recordset.length > 0) {
       return res.status(409).json({ success: false, message: 'User with this University ID or Email already exists.' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    const parsedDept = department_id ? parseInt(department_id, 10) : null;
+    const parsedSem = semester ? parseInt(semester, 10) : null;
 
     const insertResult = await pool.request()
-      .input('uid', sql.VarChar, university_id.trim())
-      .input('name', sql.NVarChar, full_name.trim())
-      .input('email', sql.VarChar, email.trim().toLowerCase())
+      .input('uid', sql.VarChar, cleanUid)
+      .input('name', sql.NVarChar, cleanName)
+      .input('email', sql.VarChar, cleanEmail)
       .input('pwd', sql.VarChar, hashedPassword)
-      .input('role', sql.VarChar, role.toUpperCase())
-      .input('deptId', sql.Int, department_id || null)
-      .input('sem', sql.Int, semester || null)
-      .input('sec', sql.VarChar, section || null)
-      .input('phone', sql.VarChar, phone || null)
+      .input('role', sql.VarChar, role)
+      .input('deptId', sql.Int, Number.isInteger(parsedDept) && parsedDept > 0 ? parsedDept : null)
+      .input('sem', sql.Int, Number.isInteger(parsedSem) && parsedSem > 0 ? parsedSem : null)
+      .input('sec', sql.VarChar, section ? String(section).trim() : null)
+      .input('phone', sql.VarChar, phone ? String(phone).trim() : null)
       .query(`
         INSERT INTO Users (university_id, full_name, email, password_hash, role, department_id, semester, section, phone)
         OUTPUT INSERTED.user_id
@@ -109,17 +114,16 @@ exports.register = async (req, res) => {
     const newUserId = insertResult.recordset[0].user_id;
 
     const token = jwt.sign(
-      { userId: newUserId, role: role.toUpperCase(), email },
+      { userId: newUserId, role, email: cleanEmail },
       secret,
       { expiresIn }
     );
 
-    // Welcome notification
     await pool.request()
       .input('uid', sql.Int, newUserId)
       .input('title', sql.NVarChar, 'Welcome to CampusConnect!')
       .input('msg', sql.NVarChar, 'Your account is ready. Access routines, notices, courses, and campus services seamlessly.')
-      .query('INSERT INTO Notifications (user_id, title, message, type) VALUES (@uid, @title, @msg, \'General\')');
+      .query("INSERT INTO Notifications (user_id, title, message, type) VALUES (@uid, @title, @msg, 'General')");
 
     return res.status(201).json({
       success: true,
@@ -127,14 +131,14 @@ exports.register = async (req, res) => {
       token,
       user: {
         user_id: newUserId,
-        university_id,
-        full_name,
-        email,
-        role: role.toUpperCase(),
-        department_id,
-        semester,
-        section,
-        phone
+        university_id: cleanUid,
+        full_name: cleanName,
+        email: cleanEmail,
+        role,
+        department_id: Number.isInteger(parsedDept) && parsedDept > 0 ? parsedDept : null,
+        semester: Number.isInteger(parsedSem) && parsedSem > 0 ? parsedSem : null,
+        section: section ? String(section).trim() : null,
+        phone: phone ? String(phone).trim() : null
       }
     });
   } catch (err) {

@@ -20,7 +20,7 @@ export const EventsScreen = ({ onBack }) => {
   const [org, setOrg] = useState('BUBT Student Affairs');
   const [venue, setVenue] = useState('International Conference Hall');
   const [capacity, setCapacity] = useState('200');
-  const [eventDateInput, setEventDateInput] = useState('2026-12-20 10:00');
+  const [eventDateInput, setEventDateInput] = useState('2026-12-20T10:00');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -62,23 +62,31 @@ export const EventsScreen = ({ onBack }) => {
   };
 
   const handleCreateEvent = async () => {
-    if (!title || !desc || !venue) {
+    if (!title.trim() || !desc.trim() || !venue.trim()) {
       Alert.alert('Required', 'Please fill in Title, Description, and Venue.');
+      return;
+    }
+    const parsedCap = parseInt(capacity, 10);
+    if (!Number.isFinite(parsedCap) || parsedCap <= 0) {
+      Alert.alert('Invalid Capacity', 'Capacity must be a positive number.');
+      return;
+    }
+    const normalizedDate = eventDateInput.trim().replace(' ', 'T');
+    const parsedDate = normalizedDate ? new Date(normalizedDate) : null;
+    if (parsedDate && Number.isNaN(parsedDate.getTime())) {
+      Alert.alert('Invalid Date', 'Please enter a valid date (YYYY-MM-DD HH:MM).');
       return;
     }
 
     try {
       setIsSubmitting(true);
-      const parsedDate = eventDateInput && !Number.isNaN(new Date(eventDateInput).getTime())
-        ? new Date(eventDateInput).toISOString()
-        : new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString();
       const res = await api.createEvent({
-        title,
-        description: desc,
-        organizer: org,
-        venue,
-        capacity: parseInt(capacity, 10) || 100,
-        event_date: parsedDate,
+        title: title.trim(),
+        description: desc.trim(),
+        organizer: org.trim() || 'BUBT',
+        venue: venue.trim(),
+        capacity: parsedCap,
+        event_date: parsedDate ? parsedDate.toISOString() : new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString(),
       });
 
       if (res.success) {
@@ -146,8 +154,10 @@ export const EventsScreen = ({ onBack }) => {
         ) : (
           events.map((ev) => {
             const isRegistered = Boolean(ev.is_user_registered);
-            const isFull = (ev.registered_count || 0) >= ev.capacity;
-            const progress = Math.min(1, (ev.registered_count || 0) / (ev.capacity || 1));
+            const cap = Number(ev.capacity) || 0;
+            const regCount = Number(ev.registered_count) || 0;
+            const isFull = cap > 0 && regCount >= cap;
+            const progress = cap > 0 ? Math.max(0, Math.min(1, regCount / cap)) : 0;
 
             return (
               <View key={ev.event_id} style={styles.card}>

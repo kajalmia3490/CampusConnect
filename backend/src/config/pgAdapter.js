@@ -96,4 +96,4 @@ function createPgPool(connectionString) {
   };
 }
 
-module.exports = { createPgPool, translateSql };
+module.exports = { createPgPool };

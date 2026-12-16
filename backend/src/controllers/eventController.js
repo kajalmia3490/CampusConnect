@@ -1,4 +1,5 @@
 const { getPool, sql } = require('../config/db');
+const { isPositiveInt, isValidDate } = require('../middleware/validate');
 
 exports.getEvents = async (req, res) => {
   try {
@@ -77,16 +78,22 @@ exports.createEvent = async (req, res) => {
   if (!title || !description || !organizer || !event_date || !venue) {
     return res.status(400).json({ success: false, message: 'Title, description, organizer, date, and venue are required.' });
   }
+  if (!isValidDate(event_date)) {
+    return res.status(400).json({ success: false, message: 'Invalid event date.' });
+  }
+  if (!isPositiveInt(capacity)) {
+    return res.status(400).json({ success: false, message: 'Capacity must be a positive integer.' });
+  }
 
   try {
     const pool = await getPool();
     const result = await pool.request()
-      .input('title', sql.NVarChar, title)
-      .input('desc', sql.NVarChar, description)
-      .input('org', sql.NVarChar, organizer)
+      .input('title', sql.NVarChar, String(title).trim())
+      .input('desc', sql.NVarChar, String(description).trim())
+      .input('org', sql.NVarChar, String(organizer).trim())
       .input('date', sql.DateTime, new Date(event_date))
-      .input('venue', sql.NVarChar, venue)
-      .input('cap', sql.Int, capacity)
+      .input('venue', sql.NVarChar, String(venue).trim())
+      .input('cap', sql.Int, parseInt(capacity, 10))
       .input('banner', sql.NVarChar, banner_url || null)
       .input('creator', sql.Int, req.user.user_id)
       .query(`
@@ -104,14 +111,17 @@ exports.createEvent = async (req, res) => {
 
 exports.registerEvent = async (req, res) => {
   const { id } = req.params;
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid event ID.' });
+  }
+  const eventId = parseInt(id, 10);
   try {
     const pool = await getPool();
 
-    // Check capacity
     const checkRes = await pool.request()
-      .input('id', sql.Int, id)
+      .input('id', sql.Int, eventId)
       .query(`
-        SELECT capacity, 
+        SELECT capacity, status,
                (SELECT COUNT(*) FROM EventRegistrations WHERE event_id = @id) AS current_count
         FROM CampusEvents WHERE event_id = @id
       `);
@@ -120,21 +130,27 @@ exports.registerEvent = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Event not found.' });
     }
 
-    const { capacity, current_count } = checkRes.recordset[0];
-    if (current_count >= capacity) {
+    const existing = await pool.request()
+      .input('eid', sql.Int, eventId)
+      .input('uid', sql.Int, req.user.user_id)
+      .query('SELECT registration_id FROM EventRegistrations WHERE event_id = @eid AND user_id = @uid');
+
+    if (existing.recordset.length > 0) {
+      return res.json({ success: true, message: 'Already registered for this event.' });
+    }
+
+    const { capacity, status, current_count } = checkRes.recordset[0];
+    if (status && status !== 'Upcoming' && status !== 'Ongoing') {
+      return res.status(400).json({ success: false, message: `Cannot register for a ${status} event.` });
+    }
+    if (Number(current_count) >= Number(capacity)) {
       return res.status(400).json({ success: false, message: 'Event registration is full.' });
     }
 
-    // Register
     await pool.request()
-      .input('eid', sql.Int, id)
+      .input('eid', sql.Int, eventId)
       .input('uid', sql.Int, req.user.user_id)
-      .query(`
-        IF NOT EXISTS (SELECT 1 FROM EventRegistrations WHERE event_id = @eid AND user_id = @uid)
-        BEGIN
-          INSERT INTO EventRegistrations (event_id, user_id) VALUES (@eid, @uid);
-        END
-      `);
+      .query('INSERT INTO EventRegistrations (event_id, user_id) VALUES (@eid, @uid)');
 
     return res.json({ success: true, message: 'Registered for event successfully.' });
   } catch (err) {
@@ -145,12 +161,19 @@ exports.registerEvent = async (req, res) => {
 
 exports.unregisterEvent = async (req, res) => {
   const { id } = req.params;
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid event ID.' });
+  }
   try {
     const pool = await getPool();
-    await pool.request()
-      .input('eid', sql.Int, id)
+    const delRes = await pool.request()
+      .input('eid', sql.Int, parseInt(id, 10))
       .input('uid', sql.Int, req.user.user_id)
       .query('DELETE FROM EventRegistrations WHERE event_id = @eid AND user_id = @uid');
+
+    if (delRes.rowsAffected && delRes.rowsAffected[0] === 0) {
+      return res.status(404).json({ success: false, message: 'Registration not found.' });
+    }
 
     return res.json({ success: true, message: 'Registration cancelled.' });
   } catch (err) {

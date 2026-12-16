@@ -1,4 +1,5 @@
 const { getPool, sql } = require('../config/db');
+const { isPositiveInt, isValidEnum } = require('../middleware/validate');
 
 exports.getComplaints = async (req, res) => {
   const { status, category, priority } = req.query;
@@ -111,6 +112,9 @@ exports.createComplaint = async (req, res) => {
   if (!title || !category || !description || !location) {
     return res.status(400).json({ success: false, message: 'Title, category, description, and location are required.' });
   }
+  if (!isValidEnum(priority, ['Low', 'Medium', 'High', 'Urgent'])) {
+    return res.status(400).json({ success: false, message: 'Priority must be Low, Medium, High, or Urgent.' });
+  }
 
   try {
     const pool = await getPool();
@@ -152,6 +156,11 @@ exports.updateComplaintStatus = async (req, res) => {
   const { id } = req.params;
   const { status, remarks = '', assigned_staff_id } = req.body;
 
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid complaint ID.' });
+  }
+  const complaintId = parseInt(id, 10);
+
   const allowedStatuses = ['Pending', 'Under Review', 'In Progress', 'Resolved', 'Rejected'];
   if (!status || !allowedStatuses.includes(status)) {
     return res.status(400).json({ success: false, message: `Status must be one of: ${allowedStatuses.join(', ')}.` });
@@ -160,8 +169,21 @@ exports.updateComplaintStatus = async (req, res) => {
   try {
     const pool = await getPool();
 
+    const existingRes = await pool.request()
+      .input('id', sql.Int, complaintId)
+      .query('SELECT complaint_id, assigned_staff_id FROM Complaints WHERE complaint_id = @id');
+
+    if (existingRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Complaint not found.' });
+    }
+
+    const existing = existingRes.recordset[0];
+    if (req.user.role === 'STAFF' && existing.assigned_staff_id && existing.assigned_staff_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied. This ticket is assigned to another staff member.' });
+    }
+
     const updateRequest = pool.request()
-      .input('id', sql.Int, id)
+      .input('id', sql.Int, complaintId)
       .input('status', sql.VarChar, status);
 
     let updateSql = `
@@ -169,9 +191,9 @@ exports.updateComplaintStatus = async (req, res) => {
       SET status = @status, updated_at = GETDATE()
     `;
 
-    if (assigned_staff_id !== undefined) {
+    if (req.user.role === 'ADMIN' && assigned_staff_id !== undefined) {
       updateSql += `, assigned_staff_id = @staffId`;
-      updateRequest.input('staffId', sql.Int, assigned_staff_id || null);
+      updateRequest.input('staffId', sql.Int, isPositiveInt(assigned_staff_id) ? parseInt(assigned_staff_id, 10) : null);
     } else if (req.user.role === 'STAFF') {
       updateSql += `, assigned_staff_id = @staffId`;
       updateRequest.input('staffId', sql.Int, req.user.user_id);

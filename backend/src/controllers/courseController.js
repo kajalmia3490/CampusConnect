@@ -1,4 +1,5 @@
 const { getPool, sql } = require('../config/db');
+const { isPositiveInt } = require('../middleware/validate');
 
 exports.getCourses = async (req, res) => {
   const { department_id, semester, my_courses } = req.query;
@@ -30,14 +31,14 @@ exports.getCourses = async (req, res) => {
       }
     }
 
-    if (department_id) {
+    if (department_id && isPositiveInt(department_id)) {
       query += ` AND c.department_id = @deptId`;
-      request.input('deptId', sql.Int, parseInt(department_id));
+      request.input('deptId', sql.Int, parseInt(department_id, 10));
     }
 
-    if (semester) {
+    if (semester && isPositiveInt(semester)) {
       query += ` AND c.semester = @sem`;
-      request.input('sem', sql.Int, parseInt(semester));
+      request.input('sem', sql.Int, parseInt(semester, 10));
     }
 
     query += ` ORDER BY c.semester ASC, c.course_code ASC`;
@@ -52,10 +53,14 @@ exports.getCourses = async (req, res) => {
 
 exports.getCourseById = async (req, res) => {
   const { id } = req.params;
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid course ID.' });
+  }
+  const courseId = parseInt(id, 10);
   try {
     const pool = await getPool();
     const courseRes = await pool.request()
-      .input('id', sql.Int, id)
+      .input('id', sql.Int, courseId)
       .query(`
         SELECT c.*, 
                u.full_name AS teacher_name, u.email AS teacher_email, u.phone AS teacher_phone,
@@ -72,31 +77,26 @@ exports.getCourseById = async (req, res) => {
 
     const course = courseRes.recordset[0];
 
-    // Check if current user is enrolled
-    let isEnrolled = false;
-    if (req.user.role === 'STUDENT') {
-      const enrollCheck = await pool.request()
-        .input('cid', sql.Int, id)
-        .input('sid', sql.Int, req.user.user_id)
-        .query('SELECT enrollment_id FROM CourseEnrollments WHERE course_id = @cid AND student_id = @sid');
-      isEnrolled = enrollCheck.recordset.length > 0;
-    }
-
-    // Materials
-    const materials = await pool.request()
-      .input('cid', sql.Int, id)
-      .query('SELECT * FROM LearningMaterials WHERE course_id = @cid ORDER BY created_at DESC');
-
-    // Assignments
-    const assignments = await pool.request()
-      .input('cid', sql.Int, id)
-      .query('SELECT * FROM Assignments WHERE course_id = @cid ORDER BY due_date ASC');
+    const [enrollCheck, materials, assignments] = await Promise.all([
+      req.user.role === 'STUDENT'
+        ? pool.request()
+            .input('cid', sql.Int, courseId)
+            .input('sid', sql.Int, req.user.user_id)
+            .query('SELECT enrollment_id FROM CourseEnrollments WHERE course_id = @cid AND student_id = @sid')
+        : Promise.resolve({ recordset: [] }),
+      pool.request()
+        .input('cid', sql.Int, courseId)
+        .query('SELECT * FROM LearningMaterials WHERE course_id = @cid ORDER BY created_at DESC'),
+      pool.request()
+        .input('cid', sql.Int, courseId)
+        .query('SELECT * FROM Assignments WHERE course_id = @cid ORDER BY due_date ASC'),
+    ]);
 
     return res.json({
       success: true,
       course: {
         ...course,
-        is_enrolled: isEnrolled,
+        is_enrolled: enrollCheck.recordset.length > 0,
         materials: materials.recordset,
         assignments: assignments.recordset
       }
@@ -138,17 +138,30 @@ exports.createCourse = async (req, res) => {
 
 exports.enrollCourse = async (req, res) => {
   const { id } = req.params;
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid course ID.' });
+  }
+  const courseId = parseInt(id, 10);
   try {
     const pool = await getPool();
-    await pool.request()
-      .input('cid', sql.Int, id)
+    const courseRes = await pool.request()
+      .input('cid', sql.Int, courseId)
+      .query('SELECT course_id FROM Courses WHERE course_id = @cid');
+    if (courseRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Course not found.' });
+    }
+
+    const existing = await pool.request()
+      .input('cid', sql.Int, courseId)
       .input('sid', sql.Int, req.user.user_id)
-      .query(`
-        IF NOT EXISTS (SELECT 1 FROM CourseEnrollments WHERE course_id = @cid AND student_id = @sid)
-        BEGIN
-          INSERT INTO CourseEnrollments (course_id, student_id) VALUES (@cid, @sid);
-        END
-      `);
+      .query('SELECT enrollment_id FROM CourseEnrollments WHERE course_id = @cid AND student_id = @sid');
+
+    if (existing.recordset.length === 0) {
+      await pool.request()
+        .input('cid', sql.Int, courseId)
+        .input('sid', sql.Int, req.user.user_id)
+        .query('INSERT INTO CourseEnrollments (course_id, student_id) VALUES (@cid, @sid)');
+    }
 
     return res.json({ success: true, message: 'Enrolled in course successfully.' });
   } catch (err) {

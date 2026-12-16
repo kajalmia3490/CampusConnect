@@ -280,6 +280,8 @@ export const ComplaintsScreen = ({ onBack }) => {
                 style={styles.updateStatusBtn}
                 onPress={() => {
                   setUpdatedStatus(selectedComplaint?.status || 'In Progress');
+                  setAssignedStaffId(selectedComplaint?.assigned_staff_id || null);
+                  setStatusRemarks('');
                   setUpdateModalVisible(true);
                 }}
               >

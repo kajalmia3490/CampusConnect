@@ -53,21 +53,31 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
   };
 
   const handlePublish = async () => {
-    if (!newTitle || !newContent) {
+    if (!newTitle.trim() || !newContent.trim()) {
       Alert.alert('Required', 'Title and Content are required.');
       return;
+    }
+
+    let expiresIso = null;
+    if (newExpiresAt.trim()) {
+      const parsed = new Date(newExpiresAt.trim());
+      if (Number.isNaN(parsed.getTime())) {
+        Alert.alert('Invalid Date', 'Please enter a valid expiration date (YYYY-MM-DD).');
+        return;
+      }
+      expiresIso = parsed.toISOString();
     }
 
     try {
       setIsSubmitting(true);
       const res = await api.createNotice({
-        title: newTitle,
-        content: newContent,
+        title: newTitle.trim(),
+        content: newContent.trim(),
         category: newCat,
         priority: newPriority,
         department_id: user?.department_id || null,
         attachment_url: newAttachmentUrl.trim() || null,
-        expires_at: newExpiresAt.trim() ? new Date(newExpiresAt.trim()).toISOString() : null,
+        expires_at: expiresIso,
       });
 
       if (res.success) {

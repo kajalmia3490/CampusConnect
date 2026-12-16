@@ -182,3 +182,23 @@ CREATE TABLE IF NOT EXISTS Notifications (
     is_read INT DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW()
 );
+
+-- Performance Indexes for Foreign Keys & Common Filter/Sort Queries
+CREATE INDEX IF NOT EXISTS idx_users_department ON Users(department_id);
+CREATE INDEX IF NOT EXISTS idx_users_role_active ON Users(role, is_active);
+CREATE INDEX IF NOT EXISTS idx_courses_dept_sem ON Courses(department_id, semester);
+CREATE INDEX IF NOT EXISTS idx_courses_teacher ON Courses(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_enrollments_student ON CourseEnrollments(student_id);
+CREATE INDEX IF NOT EXISTS idx_notices_expires_dept ON Notices(expires_at, department_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_routines_schedule ON ClassRoutines(day_of_week, department_id, semester, section);
+CREATE INDEX IF NOT EXISTS idx_routines_teacher ON ClassRoutines(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_materials_course_created ON LearningMaterials(course_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_assignments_course_due ON Assignments(course_id, due_date);
+CREATE INDEX IF NOT EXISTS idx_assignments_teacher ON Assignments(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_submissions_student ON AssignmentSubmissions(student_id);
+CREATE INDEX IF NOT EXISTS idx_event_reg_user ON EventRegistrations(user_id);
+CREATE INDEX IF NOT EXISTS idx_complaints_user_created ON Complaints(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_complaints_staff_status ON Complaints(assigned_staff_id, status);
+CREATE INDEX IF NOT EXISTS idx_timelines_complaint ON ComplaintTimelines(complaint_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_lostfound_status_type ON LostAndFound(status, type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON Notifications(user_id, created_at DESC);

@@ -1,4 +1,5 @@
 const { getPool, sql } = require('../config/db');
+const { isPositiveInt, isValidDate } = require('../middleware/validate');
 
 exports.getAssignments = async (req, res) => {
   const { course_id, upcoming_only } = req.query;
@@ -136,6 +137,16 @@ exports.createAssignment = async (req, res) => {
   if (!course_id || !title || !description || !due_date) {
     return res.status(400).json({ success: false, message: 'Course, title, description, and due date are required.' });
   }
+  if (!isPositiveInt(course_id)) {
+    return res.status(400).json({ success: false, message: 'Invalid course ID.' });
+  }
+  if (!isValidDate(due_date)) {
+    return res.status(400).json({ success: false, message: 'Invalid due date.' });
+  }
+  const parsedMarks = Number(total_marks);
+  if (!Number.isFinite(parsedMarks) || parsedMarks <= 0 || parsedMarks > 1000) {
+    return res.status(400).json({ success: false, message: 'Total marks must be between 1 and 1000.' });
+  }
 
   try {
     const pool = await getPool();
@@ -179,27 +190,43 @@ exports.submitAssignment = async (req, res) => {
   const { id } = req.params;
   const { submission_text, file_url } = req.body;
 
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid assignment ID.' });
+  }
   if (!submission_text && !file_url) {
     return res.status(400).json({ success: false, message: 'Please provide either text or a file link for your submission.' });
   }
 
+  const assignmentId = parseInt(id, 10);
+
   try {
     const pool = await getPool();
 
-    // Check assignment due date
-    const assignRes = await pool.request().input('aid', sql.Int, id).query('SELECT due_date FROM Assignments WHERE assignment_id = @aid');
+    const assignRes = await pool.request().input('aid', sql.Int, assignmentId).query('SELECT course_id, due_date FROM Assignments WHERE assignment_id = @aid');
     if (assignRes.recordset.length === 0) {
       return res.status(404).json({ success: false, message: 'Assignment not found.' });
+    }
+
+    const enrollCheck = await pool.request()
+      .input('cid', sql.Int, assignRes.recordset[0].course_id)
+      .input('sid', sql.Int, req.user.user_id)
+      .query('SELECT enrollment_id FROM CourseEnrollments WHERE course_id = @cid AND student_id = @sid');
+
+    if (enrollCheck.recordset.length === 0) {
+      return res.status(403).json({ success: false, message: 'You must be enrolled in this course to submit assignments.' });
     }
 
     const isLate = new Date() > new Date(assignRes.recordset[0].due_date);
     const status = isLate ? 'Late' : 'Submitted';
 
-    // Upsert submission
     const existing = await pool.request()
-      .input('aid', sql.Int, id)
+      .input('aid', sql.Int, assignmentId)
       .input('sid', sql.Int, req.user.user_id)
-      .query('SELECT submission_id FROM AssignmentSubmissions WHERE assignment_id = @aid AND student_id = @sid');
+      .query('SELECT submission_id, status FROM AssignmentSubmissions WHERE assignment_id = @aid AND student_id = @sid');
+
+    if (existing.recordset.length > 0 && existing.recordset[0].status === 'Graded') {
+      return res.status(400).json({ success: false, message: 'This submission has already been graded and cannot be modified.' });
+    }
 
     if (existing.recordset.length > 0) {
       await pool.request()
@@ -237,8 +264,12 @@ exports.gradeSubmission = async (req, res) => {
   const { submissionId } = req.params;
   const { marks_obtained, feedback } = req.body;
 
+  if (!isPositiveInt(submissionId)) {
+    return res.status(400).json({ success: false, message: 'Invalid submission ID.' });
+  }
+  const isBlank = marks_obtained === undefined || marks_obtained === null || String(marks_obtained).trim() === '';
   const numericMarks = Number(marks_obtained);
-  if (marks_obtained === undefined || marks_obtained === null || Number.isNaN(numericMarks) || numericMarks < 0) {
+  if (isBlank || !Number.isFinite(numericMarks) || numericMarks < 0 || numericMarks > 999.99) {
     return res.status(400).json({ success: false, message: 'Valid non-negative marks_obtained is required.' });
   }
 
@@ -264,7 +295,7 @@ exports.gradeSubmission = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Access denied. You can only grade submissions for your own assignments.' });
     }
 
-    if (meta.total_marks && numericMarks > meta.total_marks) {
+    if (meta.total_marks !== null && meta.total_marks !== undefined && numericMarks > meta.total_marks) {
       return res.status(400).json({ success: false, message: `Marks (${numericMarks}) cannot exceed total marks (${meta.total_marks}).` });
     }
 
@@ -289,7 +320,7 @@ exports.gradeSubmission = async (req, res) => {
     await pool.request()
       .input('sid', sql.Int, sub.student_id)
       .input('title', sql.NVarChar, 'Assignment Graded')
-      .input('msg', sql.NVarChar, `Your assignment submission received ${marks_obtained} marks. Feedback: ${feedback || 'Good effort.'}`)
+      .input('msg', sql.NVarChar, `Your assignment submission received ${numericMarks} marks. Feedback: ${feedback || 'Good effort.'}`)
       .input('aid', sql.Int, sub.assignment_id)
       .query(`
         INSERT INTO Notifications (user_id, title, message, type, reference_id)

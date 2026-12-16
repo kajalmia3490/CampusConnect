@@ -44,7 +44,7 @@ const storage = multer.diskStorage({
 
 const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname || '').toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(ext) && !ALLOWED_MIMES.has(file.mimetype)) {
+  if (!ALLOWED_EXTENSIONS.has(ext) || !ALLOWED_MIMES.has(file.mimetype)) {
     return cb(new Error('Unsupported file type. Allowed: PDF, Office docs, TXT, ZIP, PNG, JPG, WEBP.'));
   }
   cb(null, true);
@@ -73,4 +73,4 @@ const handleSingleUpload = (fieldName = 'file') => (req, res, next) => {
   });
 };
 
-module.exports = { upload, handleSingleUpload, uploadsDir };
+module.exports = { handleSingleUpload, uploadsDir };

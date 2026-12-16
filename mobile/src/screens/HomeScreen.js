@@ -9,13 +9,13 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SHADOWS } from '../theme/theme';
-import { useAuth, DEMO_ACCOUNTS } from '../context/AuthContext';
+import { COLORS } from '../theme/theme';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { StatusBadge } from '../components/StatusBadge';
 
 export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }) => {
-  const { user, quickLogin, refreshUnread } = useAuth();
+  const { user, refreshUnread } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -24,6 +24,7 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
   const [notices, setNotices] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [events, setEvents] = useState([]);
+  const [totals, setTotals] = useState({ notices: 0, assignments: 0, events: 0 });
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -38,9 +39,13 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
         setTodayDay(routineRes.day || '');
         setTodayClasses(routineRes.routines || routineRes.classes || []);
       }
-      if (noticeRes.success) setNotices((noticeRes.notices || []).slice(0, 3));
-      if (assignRes.success) setAssignments((assignRes.assignments || []).slice(0, 3));
-      if (eventRes.success) setEvents((eventRes.events || []).slice(0, 2));
+      const allNotices = noticeRes.success ? (noticeRes.notices || []) : [];
+      const allAssignments = assignRes.success ? (assignRes.assignments || []) : [];
+      const allEvents = eventRes.success ? (eventRes.events || []) : [];
+      setTotals({ notices: allNotices.length, assignments: allAssignments.length, events: allEvents.length });
+      setNotices(allNotices.slice(0, 3));
+      setAssignments(allAssignments.slice(0, 3));
+      setEvents(allEvents.slice(0, 2));
       refreshUnread();
     } catch (e) {
       console.error('Dashboard fetch error:', e);
@@ -105,15 +110,15 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
               <Text style={styles.kpiLabel}>Today Classes</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.kpiCard, styles.kpiCardDivider]} onPress={() => (onOpenNotice ? onOpenNotice() : onNavigateService('notices'))}>
-              <Text style={[styles.kpiValue, { color: '#D97706' }]}>{notices.length}</Text>
+              <Text style={[styles.kpiValue, { color: '#D97706' }]}>{totals.notices}</Text>
               <Text style={styles.kpiLabel}>Notices</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.kpiCard, styles.kpiCardDivider]} onPress={() => (onOpenAssignment ? onOpenAssignment() : onNavigateService('assignments'))}>
-              <Text style={[styles.kpiValue, { color: '#7C3AED' }]}>{assignments.length}</Text>
+              <Text style={[styles.kpiValue, { color: '#7C3AED' }]}>{totals.assignments}</Text>
               <Text style={styles.kpiLabel}>Due Tasks</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.kpiCard} onPress={() => onNavigateService('events')}>
-              <Text style={[styles.kpiValue, { color: '#059669' }]}>{events.length}</Text>
+              <Text style={[styles.kpiValue, { color: '#059669' }]}>{totals.events}</Text>
               <Text style={styles.kpiLabel}>Events</Text>
             </TouchableOpacity>
           </View>

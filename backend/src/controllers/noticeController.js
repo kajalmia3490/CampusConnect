@@ -1,4 +1,5 @@
 const { getPool, sql } = require('../config/db');
+const { isPositiveInt, isValidEnum, isValidDate } = require('../middleware/validate');
 
 exports.getNotices = async (req, res) => {
   const { category, priority, department_id, search } = req.query;
@@ -80,15 +81,23 @@ exports.createNotice = async (req, res) => {
   if (!title || !content) {
     return res.status(400).json({ success: false, message: 'Notice title and content are required.' });
   }
+  if (!isValidEnum(priority, ['Low', 'Normal', 'High', 'Urgent'])) {
+    return res.status(400).json({ success: false, message: 'Priority must be Low, Normal, High, or Urgent.' });
+  }
+  if (expires_at && !isValidDate(expires_at)) {
+    return res.status(400).json({ success: false, message: 'Invalid expiration date.' });
+  }
+
+  const parsedDeptId = isPositiveInt(department_id) ? parseInt(department_id, 10) : null;
 
   try {
     const pool = await getPool();
     const result = await pool.request()
-      .input('title', sql.NVarChar, title)
-      .input('content', sql.NVarChar, content)
+      .input('title', sql.NVarChar, String(title).trim())
+      .input('content', sql.NVarChar, String(content).trim())
       .input('category', sql.VarChar, category)
       .input('priority', sql.VarChar, priority)
-      .input('deptId', sql.Int, department_id || null)
+      .input('deptId', sql.Int, parsedDeptId)
       .input('authorId', sql.Int, req.user.user_id)
       .input('attach', sql.NVarChar, attachment_url || null)
       .input('expires', sql.DateTime, expires_at ? new Date(expires_at) : null)
@@ -98,15 +107,23 @@ exports.createNotice = async (req, res) => {
         VALUES (@title, @content, @category, @priority, @deptId, @authorId, @attach, @expires);
       `);
 
-    // Broadcast in-app notification to all students / users
-    await pool.request()
-      .input('title', sql.NVarChar, `Notice: ${title}`)
-      .input('msg', sql.NVarChar, content.substring(0, 150) + (content.length > 150 ? '...' : ''))
-      .input('refId', sql.Int, result.recordset[0].notice_id)
-      .query(`
+    const notifReq = pool.request()
+      .input('title', sql.NVarChar, `Notice: ${String(title).trim()}`)
+      .input('msg', sql.NVarChar, String(content).trim().substring(0, 150) + (content.length > 150 ? '...' : ''))
+      .input('refId', sql.Int, result.recordset[0].notice_id);
+
+    if (parsedDeptId) {
+      notifReq.input('deptId', sql.Int, parsedDeptId);
+      await notifReq.query(`
+        INSERT INTO Notifications (user_id, title, message, type, reference_id)
+        SELECT user_id, @title, @msg, 'Notice', @refId FROM Users WHERE is_active = 1 AND department_id = @deptId
+      `);
+    } else {
+      await notifReq.query(`
         INSERT INTO Notifications (user_id, title, message, type, reference_id)
         SELECT user_id, @title, @msg, 'Notice', @refId FROM Users WHERE is_active = 1
       `);
+    }
 
     return res.status(201).json({ success: true, message: 'Notice published successfully.', notice: result.recordset[0] });
   } catch (err) {
@@ -117,11 +134,18 @@ exports.createNotice = async (req, res) => {
 
 exports.deleteNotice = async (req, res) => {
   const { id } = req.params;
+  if (!isPositiveInt(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid notice ID.' });
+  }
   try {
     const pool = await getPool();
-    await pool.request()
-      .input('id', sql.Int, id)
+    const delRes = await pool.request()
+      .input('id', sql.Int, parseInt(id, 10))
       .query('DELETE FROM Notices WHERE notice_id = @id');
+
+    if (delRes.rowsAffected && delRes.rowsAffected[0] === 0) {
+      return res.status(404).json({ success: false, message: 'Notice not found.' });
+    }
 
     return res.json({ success: true, message: 'Notice deleted successfully.' });
   } catch (err) {

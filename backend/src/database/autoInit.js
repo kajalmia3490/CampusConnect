@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { getPool, sql } = require('../config/db');
+const { getPool } = require('../config/db');
 
 async function autoInitDatabase() {
   try {
