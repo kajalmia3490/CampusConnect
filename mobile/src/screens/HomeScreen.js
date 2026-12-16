@@ -88,24 +88,6 @@ export const HomeScreen = ({ onNavigateService, onOpenNotice, onOpenAssignment }
           </View>
           <StatusBadge label={user?.role} light />
         </View>
-
-        {/* Quick 1-Click Role Switcher Bar */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.roleBar}>
-          {DEMO_ACCOUNTS.map((acc) => {
-            const active = user?.role === acc.role;
-            return (
-              <TouchableOpacity
-                key={acc.role}
-                style={[styles.roleChip, active && styles.roleChipActive]}
-                onPress={() => quickLogin(acc.id, acc.password)}
-              >
-                <Text style={[styles.roleChipText, active && styles.roleChipTextActive]}>
-                  {acc.role}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
       </View>
 
       {loading ? (

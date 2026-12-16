@@ -225,32 +225,32 @@ export const AdminScreen = ({ onBack }) => {
           <>
             <Text style={styles.sectionHeading}>Campus System Metrics</Text>
             <View style={styles.statsGrid}>
-              <View style={[styles.statCard, { borderLeftColor: '#3B82F6' }]}>
+              <View style={styles.statCard}>
                 <Text style={styles.statNumber}>{stats?.total_students || 0}</Text>
                 <Text style={styles.statLabel}>Total Students</Text>
               </View>
 
-              <View style={[styles.statCard, { borderLeftColor: '#10B981' }]}>
+              <View style={styles.statCard}>
                 <Text style={styles.statNumber}>{stats?.total_teachers || 0}</Text>
                 <Text style={styles.statLabel}>Faculty Members</Text>
               </View>
 
-              <View style={[styles.statCard, { borderLeftColor: '#6366F1' }]}>
+              <View style={styles.statCard}>
                 <Text style={styles.statNumber}>{stats?.total_courses || 0}</Text>
                 <Text style={styles.statLabel}>Active Courses</Text>
               </View>
 
-              <View style={[styles.statCard, { borderLeftColor: '#F59E0B' }]}>
+              <View style={styles.statCard}>
                 <Text style={styles.statNumber}>{stats?.pending_complaints || 0}</Text>
                 <Text style={styles.statLabel}>Open Complaints</Text>
               </View>
 
-              <View style={[styles.statCard, { borderLeftColor: '#EC4899' }]}>
+              <View style={styles.statCard}>
                 <Text style={styles.statNumber}>{stats?.upcoming_events || 0}</Text>
                 <Text style={styles.statLabel}>Upcoming Events</Text>
               </View>
 
-              <View style={[styles.statCard, { borderLeftColor: '#14B8A6' }]}>
+              <View style={styles.statCard}>
                 <Text style={styles.statNumber}>{stats?.active_lost_found || 0}</Text>
                 <Text style={styles.statLabel}>Active Lost/Found</Text>
               </View>
@@ -671,7 +671,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     padding: 14,
     borderRadius: 0,
-    borderLeftWidth: 3,
     borderRightWidth: 1,
     borderBottomWidth: 1,
     borderRightColor: COLORS.border,
