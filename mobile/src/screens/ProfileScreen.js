@@ -163,32 +163,6 @@ export const ProfileScreen = () => {
         </View>
       </View>
 
-      {/* Quick Role Switcher for Live Demonstration */}
-      <View style={styles.sectionCard}>
-        <View style={styles.roleHeaderRow}>
-          <Ionicons name="swap-horizontal" size={18} color={COLORS.primary} />
-          <Text style={styles.sectionTitle}>Switch Role (Demonstration)</Text>
-        </View>
-        <Text style={styles.roleSub}>1-Click switch accounts to test role-based access for SDP-3:</Text>
-
-        <View style={styles.roleGrid}>
-          {DEMO_ACCOUNTS.map((acc) => {
-            const isCurrent = user?.university_id === acc.id;
-            return (
-              <TouchableOpacity
-                key={acc.id}
-                style={[styles.roleSwitchBtn, isCurrent && styles.activeRoleSwitchBtn]}
-                onPress={() => quickLogin(acc.id, acc.password)}
-              >
-                <Text style={[styles.roleSwitchText, isCurrent && styles.activeRoleSwitchText]}>
-                  {acc.label} {isCurrent ? '✓' : ''}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
-
       {/* Security & Settings */}
       <View style={styles.sectionCard}>
         <Text style={styles.sectionTitle}>Security & Preferences</Text>
@@ -227,16 +201,6 @@ export const ProfileScreen = () => {
           </View>
           <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
         </TouchableOpacity>
-      </View>
-
-      {/* SDP-3 Info */}
-      <View style={styles.sdpCard}>
-        <Text style={styles.sdpTitle}>CampusConnect • SDP-3 Project</Text>
-        <Text style={styles.sdpDesc}>
-          Department of Computer Science and Engineering{"\n"}
-          Bangladesh University of Business and Technology (BUBT){"\n"}
-          React Native • Node.js Express • MS SQL Server
-        </Text>
       </View>
 
       {/* Edit Profile Modal */}
