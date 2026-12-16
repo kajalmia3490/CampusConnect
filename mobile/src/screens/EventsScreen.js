@@ -123,7 +123,6 @@ export const EventsScreen = ({ onBack }) => {
           )}
           <View>
             <Text style={styles.headerTitle}>Campus Events & Activities</Text>
-            <Text style={styles.headerSub}>Discover, Join & Network</Text>
           </View>
         </View>
 

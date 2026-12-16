@@ -121,7 +121,6 @@ export const ServicesScreen = ({ initialService = null, onResetInitial }) => {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Text style={styles.title}>University Services Hub</Text>
-        <Text style={styles.subtitle}>Unified portal for academic & campus workflows</Text>
       </View>
 
       <View style={styles.grid}>
@@ -137,7 +136,6 @@ export const ServicesScreen = ({ initialService = null, onResetInitial }) => {
             </View>
             <View style={styles.cardInfo}>
               <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardSub}>{item.subtitle}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
           </TouchableOpacity>

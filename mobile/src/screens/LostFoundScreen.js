@@ -105,7 +105,6 @@ export const LostFoundScreen = ({ onBack }) => {
           )}
           <View>
             <Text style={styles.headerTitle}>Lost & Found Hub</Text>
-            <Text style={styles.headerSub}>Recover & Return Campus Belongings</Text>
           </View>
         </View>
 

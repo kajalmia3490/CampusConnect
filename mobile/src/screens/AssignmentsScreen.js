@@ -190,7 +190,6 @@ export const AssignmentsScreen = ({ onBack }) => {
           )}
           <View>
             <Text style={styles.headerTitle}>Coursework & Assignments</Text>
-            <Text style={styles.headerSub}>Manage Submissions & Feedback</Text>
           </View>
         </View>
 

@@ -93,7 +93,6 @@ export const NotificationsScreen = ({ onNavigateService }) => {
       <View style={styles.header}>
         <View>
           <Text style={styles.headerTitle}>Notification Center</Text>
-          <Text style={styles.headerSub}>Campus Alerts & System Updates</Text>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

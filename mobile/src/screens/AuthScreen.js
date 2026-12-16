@@ -129,8 +129,7 @@ export const AuthScreen = () => {
 
           {isLoginView ? (
             <View style={styles.formCard}>
-              <Text style={styles.formHeading}>Welcome Back</Text>
-              <Text style={styles.formSub}>Sign in with your University User ID and Password</Text>
+              <Text style={[styles.formHeading, { marginBottom: 16 }]}>Welcome Back</Text>
 
               {/* User ID */}
               <View style={styles.inputGroup}>
@@ -213,8 +212,7 @@ export const AuthScreen = () => {
             </View>
           ) : (
             <View style={styles.formCard}>
-              <Text style={styles.formHeading}>Student Registration</Text>
-              <Text style={styles.formSub}>Create your CampusConnect student account</Text>
+              <Text style={[styles.formHeading, { marginBottom: 16 }]}>Student Registration</Text>
 
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>User ID (Student ID)</Text>

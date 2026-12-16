@@ -155,7 +155,6 @@ export const MaterialsScreen = ({ onBack, preselectedCourseId }) => {
           )}
           <View>
             <Text style={styles.headerTitle}>Learning Materials</Text>
-            <Text style={styles.headerSub}>Lecture Notes, Slides & Code</Text>
           </View>
         </View>
 

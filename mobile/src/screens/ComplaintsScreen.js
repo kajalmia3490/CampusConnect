@@ -157,7 +157,6 @@ export const ComplaintsScreen = ({ onBack }) => {
           )}
           <View>
             <Text style={styles.headerTitle}>Campus Complaints & Issues</Text>
-            <Text style={styles.headerSub}>Real-time Maintenance & Support</Text>
           </View>
         </View>
 

@@ -112,7 +112,6 @@ export const NoticesScreen = ({ onBack, selectedNoticeInitial }) => {
           )}
           <View>
             <Text style={styles.headerTitle}>Official Campus Notices</Text>
-            <Text style={styles.headerSub}>BUBT Announcements & Circulars</Text>
           </View>
         </View>
 

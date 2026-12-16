@@ -77,7 +77,6 @@ export const CoursesScreen = ({ onBack, onSelectCourse }) => {
         )}
         <View>
           <Text style={styles.headerTitle}>Academic Courses</Text>
-          <Text style={styles.headerSub}>Curriculum & Enrolled Modules</Text>
         </View>
       </View>
 

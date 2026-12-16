@@ -182,7 +182,6 @@ export const AdminScreen = ({ onBack }) => {
           )}
           <View>
             <Text style={styles.headerTitle}>Administrator Control Hub</Text>
-            <Text style={styles.headerSub}>Campus Metrics, Users & Permissions</Text>
           </View>
         </View>
 
