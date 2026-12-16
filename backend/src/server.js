@@ -38,9 +38,9 @@ app.get('/api/health', async (req, res) => {
     return res.json({
       status: 'UP',
       app: 'CampusConnect API',
-      database: 'Connected to MS SQL Server',
+      database: pool._isPostgres ? 'Connected to Supabase PostgreSQL' : 'Connected to Database',
       dbName: result.recordset[0].db,
-      serverTime: result.recordset[0].serverTime
+      serverTime: result.recordset[0].servertime || result.recordset[0].serverTime
     });
   } catch (err) {
     return res.status(500).json({ status: 'DOWN', error: err.message });
