@@ -40,6 +40,7 @@ async function seedPostgres(existingPool = null) {
       ['20244203028', 'Kajal Mia', 'kajal@bubt.edu.bd', 'STUDENT', cseDept, 6, '1', '+8801700000004'],
       ['20244203017', 'Nirob Sarkar', 'nirob@bubt.edu.bd', 'STUDENT', cseDept, 6, '1', '+8801700000005'],
       ['20244203038', 'Abdullah Al Adnan', 'adnan@bubt.edu.bd', 'STUDENT', cseDept, 6, '1', '+8801700000006'],
+      ['20244203046', 'Khadiza Akter Lima', 'khadiza@bubt.edu.bd', 'STUDENT', cseDept, 6, '1', '+8801700000007'],
     ];
     for (const u of demoUsers) {
       await rawPool.query(
@@ -56,6 +57,7 @@ async function seedPostgres(existingPool = null) {
     const staffId = await getUserId('S-2001');
     const kajalId = await getUserId('20244203028');
     const nirobId = await getUserId('20244203017');
+    const khadizaId = await getUserId('20244203046');
 
     // 3. Courses
     const demoCourses = [
@@ -86,6 +88,10 @@ async function seedPostgres(existingPool = null) {
       await rawPool.query(
         `INSERT INTO CourseEnrollments (course_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
         [cid, kajalId]
+      );
+      await rawPool.query(
+        `INSERT INTO CourseEnrollments (course_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        [cid, khadizaId]
       );
     }
     for (const cid of [c300, c311, c327]) {
