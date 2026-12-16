@@ -91,18 +91,21 @@ app.use((err, req, res, next) => {
   res.status(500).json({ success: false, message: 'Internal Server Error', error: err.message });
 });
 
-// Start Server
-app.listen(PORT, async () => {
-  console.log(`====================================================`);
-  console.log(` CampusConnect Server running on port ${PORT}`);
-  console.log(` Healthcheck: http://localhost:${PORT}/api/health`);
-  console.log(` Connected to MS SQL Server on instance: ${process.env.DB_INSTANCE || 'KAJAL'}`);
-  console.log(`====================================================`);
-  try {
-    await getPool();
-    const autoInitDatabase = require('./database/autoInit');
-    await autoInitDatabase();
-  } catch (err) {
-    console.error('Initial DB connection attempt failed:', err.message);
-  }
-});
+// Start Server (skip app.listen when running as Vercel Serverless Function)
+if (!process.env.VERCEL) {
+  app.listen(PORT, async () => {
+    console.log(`====================================================`);
+    console.log(` CampusConnect Server running on port ${PORT}`);
+    console.log(` Healthcheck: http://localhost:${PORT}/api/health`);
+    console.log(`====================================================`);
+    try {
+      await getPool();
+      const autoInitDatabase = require('./database/autoInit');
+      await autoInitDatabase();
+    } catch (err) {
+      console.error('Initial DB connection attempt failed:', err.message);
+    }
+  });
+}
+
+module.exports = app;
