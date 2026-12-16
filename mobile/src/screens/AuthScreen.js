@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../theme/theme';
-import { useAuth, DEMO_ACCOUNTS } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 
 const DEPARTMENTS = [
   { id: 1, code: 'CSE' },
@@ -21,7 +21,7 @@ const DEPARTMENTS = [
 ];
 
 export const AuthScreen = () => {
-  const { login, register, quickLogin } = useAuth();
+  const { login, register } = useAuth();
   const [isLoginView, setIsLoginView] = useState(true);
 
   // Login states
@@ -188,27 +188,6 @@ export const AuthScreen = () => {
                   <Text style={styles.submitBtnText}>Login</Text>
                 )}
               </TouchableOpacity>
-
-              {/* Quick Demo Login Grid */}
-              <View style={styles.demoSection}>
-                <Text style={styles.demoLabel}>Quick Demo Login (Password: Password123!)</Text>
-                <View style={styles.demoGrid}>
-                  {DEMO_ACCOUNTS.map((acc) => (
-                    <TouchableOpacity
-                      key={acc.id}
-                      style={styles.demoCell}
-                      onPress={() => {
-                        setUserId(acc.id);
-                        setPassword(acc.password);
-                        quickLogin(acc.id, acc.password);
-                      }}
-                    >
-                      <Text style={styles.demoRole}>{acc.role}</Text>
-                      <Text style={styles.demoId}>{acc.id}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
             </View>
           ) : (
             <View style={styles.formCard}>
