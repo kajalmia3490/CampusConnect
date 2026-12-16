@@ -81,6 +81,17 @@ const request = async (endpoint, options = {}) => {
   }
 };
 
+const buildQuery = (params = {}) => {
+  const clean = {};
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') {
+      clean[k] = String(v);
+    }
+  });
+  const q = new URLSearchParams(clean).toString();
+  return q ? `?${q}` : '';
+};
+
 export const api = {
   // Auth
   login: (credentials) => request('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
@@ -88,28 +99,19 @@ export const api = {
   getMe: () => request('/auth/me'),
 
   // Notices
-  getNotices: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/notices${query ? `?${query}` : ''}`);
-  },
+  getNotices: (params = {}) => request(`/notices${buildQuery(params)}`),
   createNotice: (data) => request('/notices', { method: 'POST', body: JSON.stringify(data) }),
   deleteNotice: (id) => request(`/notices/${id}`, { method: 'DELETE' }),
 
   // Routine
-  getRoutines: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/routines${query ? `?${query}` : ''}`);
-  },
+  getRoutines: (params = {}) => request(`/routines${buildQuery(params)}`),
   getTodayRoutines: () => request('/routines/today'),
   getTodayRoutine: () => request('/routines/today'),
   createRoutine: (data) => request('/routines', { method: 'POST', body: JSON.stringify(data) }),
   deleteRoutine: (id) => request(`/routines/${id}`, { method: 'DELETE' }),
 
   // Courses
-  getCourses: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/courses${query ? `?${query}` : ''}`);
-  },
+  getCourses: (params = {}) => request(`/courses${buildQuery(params)}`),
   getCourseById: (id) => request(`/courses/${id}`),
   createCourse: (data) => request('/courses', { method: 'POST', body: JSON.stringify(data) }),
   enrollCourse: (id) => request(`/courses/${id}/enroll`, { method: 'POST' }),
@@ -140,18 +142,12 @@ export const api = {
   },
 
   // Materials
-  getMaterials: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/materials${query ? `?${query}` : ''}`);
-  },
+  getMaterials: (params = {}) => request(`/materials${buildQuery(params)}`),
   uploadMaterial: (data) => request('/materials', { method: 'POST', body: JSON.stringify(data) }),
   deleteMaterial: (id) => request(`/materials/${id}`, { method: 'DELETE' }),
 
   // Assignments
-  getAssignments: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/assignments${query ? `?${query}` : ''}`);
-  },
+  getAssignments: (params = {}) => request(`/assignments${buildQuery(params)}`),
   getAssignmentById: (id) => request(`/assignments/${id}`),
   createAssignment: (data) => request('/assignments', { method: 'POST', body: JSON.stringify(data) }),
   submitAssignment: (id, data) => request(`/assignments/${id}/submit`, { method: 'POST', body: JSON.stringify(data) }),
@@ -165,19 +161,13 @@ export const api = {
   unregisterEvent: (id) => request(`/events/${id}/unregister`, { method: 'POST' }),
 
   // Complaints
-  getComplaints: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/complaints${query ? `?${query}` : ''}`);
-  },
+  getComplaints: (params = {}) => request(`/complaints${buildQuery(params)}`),
   getComplaintById: (id) => request(`/complaints/${id}`),
   createComplaint: (data) => request('/complaints', { method: 'POST', body: JSON.stringify(data) }),
   updateComplaintStatus: (id, data) => request(`/complaints/${id}/status`, { method: 'PUT', body: JSON.stringify(data) }),
 
   // Lost & Found
-  getLostFound: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/lostfound${query ? `?${query}` : ''}`);
-  },
+  getLostFound: (params = {}) => request(`/lostfound${buildQuery(params)}`),
   createLostFound: (data) => request('/lostfound', { method: 'POST', body: JSON.stringify(data) }),
   updateLostFoundStatus: (id, status) => request(`/lostfound/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
 
@@ -192,10 +182,7 @@ export const api = {
 
   // Admin
   getAdminStats: () => request('/admin/stats'),
-  getAdminUsers: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/admin/users${query ? `?${query}` : ''}`);
-  },
+  getAdminUsers: (params = {}) => request(`/admin/users${buildQuery(params)}`),
   createAdminUser: (data) => request('/admin/users', { method: 'POST', body: JSON.stringify(data) }),
   toggleUserStatus: (id) => request(`/admin/users/${id}/toggle`, { method: 'PUT' }),
   getDepartments: () => request('/admin/departments'),
