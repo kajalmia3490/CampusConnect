@@ -3,11 +3,11 @@
 > **BUBT SDP-03 System Development Project**  
 > Developed for **Bangladesh University of Business and Technology (BUBT)**  
 > **Team Members:**  
-> 1. Nirob Sarkar (ID: 20244203017)  
-> 2. Abdullah Al Adnan (ID: 20244203038)  
-> 3. Khadiza Akter Lima (ID: 20244203046)  
-> 4. Subir Das (ID: 20244203048)  
-> 5. Kajal Mia (ID: 20244203028)  
+> 1. Nirob Sarkar (ID: 20244203017)
+> 2. Abdullah Al Adnan (ID: 20244203038)
+> 3. Kajal Mia (ID: 20244203028) 
+> 4. Khadiza Akter Lima (ID: 20244203046)  
+> 5. Subir Das (ID: 20244203048)  
 
 ---
 
